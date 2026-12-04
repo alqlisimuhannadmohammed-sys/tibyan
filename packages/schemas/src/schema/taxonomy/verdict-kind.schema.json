@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/verdict-kind.schema.json",
+  "title": "VerdictKind",
+  "description": "الأحكام الستة المغلقة لمحرك قرينة (I6: لا درجة/score/rating/grade/risk أبداً، ولا حكم سابع). منقول من verdict.schema.json لمطابقة اسم نوع PostgreSQL ref.verdict_kind؛ verdict.schema.json أصبح سجل الحكم الكامل. (المصدر: CLAUDE.md / doc/INVARIANTS.md#I6 / Analysis/Detailed Analysis 2.txt §3.9.1. الإنفاذ في قاعدة البيانات: postgres_enum (ref.verdict_kind). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "direct_contradiction",
+    "potential_inconsistency",
+    "missing_disclosure",
+    "ambiguous_disclosure",
+    "consistent",
+    "insufficient_evidence"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "postgres_enum (ref.verdict_kind)",
+    "terms": [
+      {
+        "code": "direct_contradiction",
+        "label_ar": "تناقض مباشر",
+        "label_en": "Direct contradiction"
+      },
+      {
+        "code": "potential_inconsistency",
+        "label_ar": "عدم اتساق محتمل",
+        "label_en": "Potential inconsistency"
+      },
+      {
+        "code": "missing_disclosure",
+        "label_ar": "إفصاح غائب",
+        "label_en": "Missing disclosure"
+      },
+      {
+        "code": "ambiguous_disclosure",
+        "label_ar": "إفصاح غامض",
+        "label_en": "Ambiguous disclosure"
+      },
+      {
+        "code": "consistent",
+        "label_ar": "متسق مع الأدلة المرصودة",
+        "label_en": "Consistent with observed evidence"
+      },
+      {
+        "code": "insufficient_evidence",
+        "label_ar": "أدلة غير كافية",
+        "label_en": "Insufficient evidence"
+      }
+    ]
+  }
+}

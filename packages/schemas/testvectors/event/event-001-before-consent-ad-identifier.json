@@ -1,0 +1,49 @@
+{
+  "event_id": "e-9021",
+  "session_id": "s-baseline-1",
+  "seq": 143,
+  "t_ms": 1840,
+  "consent_state": "before",
+  "in_zero_window": false,
+  "trigger": {
+    "kind": "script",
+    "interaction_level": "none"
+  },
+  "type": "REQUEST",
+  "method": "GET",
+  "resource_type": "image",
+  "target": {
+    "host": "stats.example-ads.lab",
+    "etld1": "example-ads.lab",
+    "path_redacted": "/collect?id={id}"
+  },
+  "party": {
+    "relation": "third_party"
+  },
+  "initiator_chain": ["page", "script:gtm.js", "script:tag.js"],
+  "identifier_findings": [
+    {
+      "location": "url_param",
+      "name": "cid",
+      "value_fingerprint": "sha256:ab12cd34ef560000",
+      "length": 22,
+      "entropy_bits": 3.9,
+      "identifier_class": "PERSISTENT_USER_ID",
+      "detection": ["known_name", "two_session"]
+    }
+  ],
+  "data_fields_observed": [
+    {
+      "param": "sr",
+      "category": "DEV.TECH",
+      "meaning": "screen_resolution"
+    }
+  ],
+  "payload_status": "readable",
+  "evidence_level": "E2",
+  "entity_ref": {
+    "entity_id": "ent-77",
+    "confidence": "documented"
+  },
+  "artifacts": ["har:s-baseline-1#143"]
+}

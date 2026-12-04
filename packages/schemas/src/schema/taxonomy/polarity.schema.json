@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/polarity.schema.json",
+  "title": "Polarity",
+  "description": "قطبية الادعاء: نفي أم إثبات. (المصدر: Analysis/Detailed Analysis 2.txt §3.3.6. الإنفاذ في قاعدة البيانات: check_constraint (core.claims.polarity CHECK IN ('negative','affirmative')). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["negative", "affirmative"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "check_constraint (core.claims.polarity CHECK IN ('negative','affirmative'))",
+    "terms": [
+      {
+        "code": "negative",
+        "label_ar": "سلبي (نفي)",
+        "label_en": "Negative (denial)"
+      },
+      {
+        "code": "affirmative",
+        "label_ar": "إيجابي (إثبات)",
+        "label_en": "Affirmative"
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "entity_id": "ent-12",
+  "domains": [
+    {
+      "etld1": "fastcdn.example.net",
+      "host_patterns": []
+    }
+  ],
+  "owner_company": null,
+  "service_name": null,
+  "service_type": null,
+  "category": "cdn_infrastructure",
+  "purpose_attribution": {
+    "level": "PA0",
+    "basis": null
+  },
+  "role_hint": "unknown",
+  "owner_country": null,
+  "geography": null,
+  "aliases": {
+    "ar": [],
+    "en": []
+  },
+  "confidence": "unknown",
+  "sources": [],
+  "last_verified_at": null,
+  "synthetic": true
+}

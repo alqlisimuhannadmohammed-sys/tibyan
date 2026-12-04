@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/entity-confidence.schema.json",
+  "title": "EntityConfidence",
+  "description": "درجة ثقة توثيق هوية الجهة (I4: دون documented لا تدخل Direct/Potential). (المصدر: Analysis/Detailed Analysis 2.txt §3.6.3 / Analysis/Detailed Analysis 3.txt §4.5.2. الإنفاذ في قاعدة البيانات: postgres_enum (ref.entity_conf). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["unknown", "inferred", "documented", "verified"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "postgres_enum (ref.entity_conf)",
+    "terms": [
+      {
+        "code": "unknown",
+        "label_ar": "غير معروف",
+        "label_en": "Unknown"
+      },
+      {
+        "code": "inferred",
+        "label_ar": "مستنتج (اقتراح نموذج أو دليل ضعيف)",
+        "label_en": "Inferred (weak evidence or model suggestion)"
+      },
+      {
+        "code": "documented",
+        "label_ar": "موثّق (مصدر موثوق واحد)",
+        "label_en": "Documented (one reliable source)"
+      },
+      {
+        "code": "verified",
+        "label_ar": "مؤكَّد (مصدران مستقلان فأكثر)",
+        "label_en": "Verified (two or more independent sources)"
+      }
+    ]
+  }
+}

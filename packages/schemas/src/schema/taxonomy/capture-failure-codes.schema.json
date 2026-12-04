@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/capture-failure-codes.schema.json",
+  "title": "CaptureFailureCode",
+  "description": "رموز فشل الالتقاط المغلقة (evid.sessions.failure_code). (المصدر: Analysis/Detailed Analysis 4.txt §5.4. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='capture_failure'، نوع أُضيف بتصحيح §5.14). taxonomy_version=1.1. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "dns_failure",
+    "tls_error",
+    "connection_reset",
+    "http_blocked",
+    "bot_wall",
+    "nav_timeout",
+    "target_forbidden",
+    "browser_crash",
+    "out_of_memory",
+    "agent_error",
+    "schema_invalid"
+  ],
+  "x_taxonomy": {
+    "version": "1.1",
+    "kind": "capture_failure",
+    "backing": "ref.taxonomy_terms (kind='capture_failure'، نوع أُضيف بتصحيح §5.14)",
+    "terms": [
+      {
+        "code": "dns_failure",
+        "label_ar": "تعذّر الوصول لهذا العنوان — قد يكون غير صحيح أو غير موجود",
+        "label_en": "This address could not be reached -- it may be invalid or nonexistent"
+      },
+      {
+        "code": "tls_error",
+        "label_ar": "خطأ TLS",
+        "label_en": "TLS error"
+      },
+      {
+        "code": "connection_reset",
+        "label_ar": "إعادة ضبط الاتصال",
+        "label_en": "Connection reset"
+      },
+      {
+        "code": "http_blocked",
+        "label_ar": "حجب HTTP",
+        "label_en": "HTTP-level block"
+      },
+      {
+        "code": "bot_wall",
+        "label_ar": "جدار بوتات",
+        "label_en": "Bot wall"
+      },
+      {
+        "code": "nav_timeout",
+        "label_ar": "مهلة التنقل",
+        "label_en": "Navigation timeout"
+      },
+      {
+        "code": "target_forbidden",
+        "label_ar": "هذا العنوان داخلي أو غير موقع عام متاح على الإنترنت، فلا يمكن فحصه",
+        "label_en": "This address is internal/not a publicly reachable website, so it cannot be scanned"
+      },
+      {
+        "code": "browser_crash",
+        "label_ar": "انهيار المتصفح",
+        "label_en": "Browser crash"
+      },
+      {
+        "code": "out_of_memory",
+        "label_ar": "نفاد الذاكرة",
+        "label_en": "Out of memory"
+      },
+      {
+        "code": "agent_error",
+        "label_ar": "خطأ في الوكيل",
+        "label_en": "Agent error"
+      },
+      {
+        "code": "schema_invalid",
+        "label_ar": "حزمة لا تطابق المخطط",
+        "label_en": "Bundle does not match schema"
+      }
+    ]
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/manifest.schema.json",
+  "title": "Manifest",
+  "description": "مانيفست إعادة التشغيل (I10)، مطابق للحقول الملزمة في Analysis/Detailed Analysis 4.txt §5.9(هـ): 'إصدار المنتج وإصدارات المحركات (engine_versions)، taxonomy_version، ruleset_version، prompt_set_version وبصمات الموجِّهات، النموذج ومعاملاته من provider_profile، إصدار Chromium والوكيل، scan_profile كاملاً، معاملات النافذة والقرار، vantage_country وASN ووجود vantage_datacenter، عقد الفحص ومفتاحه، evidence_seal_hash، بصمات legal_refs المستخدمة، وإصدارات سجل الجهات وقاعدة GeoIP وقائمة اللواحق العامة'. يُخزَّن في core.manifests.manifest (jsonb) مع core.manifests.manifest_sha256. بعض الحقول (zero_window_and_decision_params، target_authorization، provider_profile) مقصودة حرة الشكل (additionalProperties=true) لأن تفاصيلها الدقيقة لم تُحسم حرفياً بعد في ملفات التحليل المقروءة (§5.12 وAI-06) — لا اختراع لحقول فرعية غير مؤكَّدة؛ راجع doc/OPEN_QUESTIONS.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "product_version",
+    "engine_versions",
+    "taxonomy_version",
+    "ruleset_version",
+    "prompt_set_version",
+    "prompt_hashes",
+    "provider_profile",
+    "chromium_version",
+    "agent_version",
+    "scan_profile",
+    "zero_window_and_decision_params",
+    "vantage",
+    "target_authorization",
+    "evidence_seal_hash",
+    "legal_refs_used",
+    "entity_registry_version",
+    "geoip_db_version",
+    "public_suffix_list_version"
+  ],
+  "properties": {
+    "product_version": { "type": "string" },
+    "engine_versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version"],
+        "properties": {
+          "name": { "type": "string" },
+          "version": { "type": "string" }
+        }
+      },
+      "description": "E1..E8، كل واحد باسمه وإصداره (Analysis/Detailed Analysis 4.txt §5.2: 'name: str; version: str # يدخل engine_versions في المانيفست')."
+    },
+    "taxonomy_version": { "type": "string" },
+    "ruleset_version": { "type": "string" },
+    "prompt_set_version": { "type": "string" },
+    "prompt_hashes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prompt_name", "sha256"],
+        "properties": {
+          "prompt_name": { "type": "string" },
+          "sha256": { "type": "string" }
+        }
+      },
+      "description": "بصمات الموجِّهات (prompts) المستعملة في هذا الفحص."
+    },
+    "provider_profile": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "من tools/llm_probe (AI-06)؛ الشكل الدقيق يُحسم عند B5 بعد قياس فعلي، فلا تُخترع حقول فرعية ثابتة هنا الآن."
+    },
+    "chromium_version": { "type": "string" },
+    "agent_version": { "type": "string" },
+    "scan_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "locale",
+        "accept_language",
+        "timezone",
+        "viewport",
+        "device",
+        "ua_policy",
+        "network"
+      ],
+      "properties": {
+        "profile_id": { "type": "string" },
+        "locale": { "type": "string" },
+        "accept_language": { "type": "string" },
+        "timezone": { "type": "string" },
+        "viewport": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["w", "h"],
+          "properties": {
+            "w": { "type": "integer", "minimum": 1 },
+            "h": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "device": { "type": "string" },
+        "ua_policy": { "type": "string" },
+        "headers_extra": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "geolocation": { "type": ["string", "null"], "default": null },
+        "permissions": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "network": { "type": "string" }
+      },
+      "description": "ثابت ومُعلن ومطبَّق بالتطابق في كل جلسات المراجعة (Analysis/Detailed Analysis 3.txt §4.4.3)."
+    },
+    "zero_window_and_decision_params": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "معاملات نافذة الصمت والقرار (§5.12 من Analysis/Detailed Analysis 4.txt، لم تُقرأ تفاصيله الحرفية في B2)."
+    },
+    "vantage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["country", "asn", "is_datacenter"],
+      "properties": {
+        "country": { "type": ["string", "null"], "minLength": 2, "maxLength": 2 },
+        "asn": { "type": ["integer", "null"] },
+        "is_datacenter": {
+          "type": "boolean",
+          "description": "limitation.vantage_datacenter يُرفع صراحة عند true (Analysis/Detailed Analysis 3.txt §4.0 توضيح 2)."
+        }
+      }
+    },
+    "target_authorization": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "رمز تفويض الهدف ومعرِّفه (I8؛ Analysis/Detailed Analysis 3.txt §4.4.7). لا يحمل أي سر دائم."
+    },
+    "evidence_seal_hash": {
+      "type": "string",
+      "description": "سداسي عشري لـ sha256 (evid.chain_heads.last_hash وقت الختم)."
+    },
+    "legal_refs_used": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["legal_ref_id", "topic_id", "excerpt_sha256"],
+        "properties": {
+          "legal_ref_id": { "type": "string" },
+          "topic_id": { "type": "string" },
+          "excerpt_sha256": { "type": "string" }
+        }
+      }
+    },
+    "entity_registry_version": { "type": "string" },
+    "geoip_db_version": { "type": "string" },
+    "public_suffix_list_version": { "type": "string" }
+  }
+}

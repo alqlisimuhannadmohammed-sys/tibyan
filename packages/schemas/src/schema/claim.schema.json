@@ -1,0 +1,212 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/claim.schema.json",
+  "title": "Claim",
+  "description": "مخطط الادعاء v1، مطابق لعيّنة Analysis/Detailed Analysis 2.txt §3.4.1 وأعمدة core.claims في Analysis/Detailed Analysis 3.txt §4.5.3. تسوية مسجَّلة في doc/DECISIONS.md: عيّنة §3.4.1 تستعمل حقلاً مفرداً 'action' بينما عمود قاعدة البيانات core.claims.actions مصفوفة (actions text[]) — اعتُمد هنا الشكل الجمعي (actions) مطابقةً لقاعدة البيانات. I6: لا حقل خطورة/درجة. I2: verified/verification توثّق التحقق الحرفي من الاقتباس (مطابقة core.verify_claim_quote trigger).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "claim_id",
+    "document_id",
+    "quote",
+    "language",
+    "claim_type",
+    "polarity",
+    "modality",
+    "actions",
+    "data_categories",
+    "data_scope",
+    "recipient",
+    "purposes",
+    "purpose_bound",
+    "condition",
+    "exceptions",
+    "vagueness_flags",
+    "verifiability",
+    "testable_predicates",
+    "extraction"
+  ],
+  "properties": {
+    "claim_id": { "type": "string" },
+    "document_id": { "type": "string" },
+    "section_path": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "quote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text_original", "span_original", "verified", "verification"],
+      "properties": {
+        "text_original": { "type": "string", "minLength": 1 },
+        "span_original": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "type": "integer", "minimum": 0 },
+            "end": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "I2: ادعاء غير محقَّق (quote_invalid) يُسقط إلى core.dropped_claims ولا يُخزَّن هنا."
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "quote_match_ratio"],
+          "properties": {
+            "method": {
+              "type": "string",
+              "enum": ["exact", "normalized_exact", "fuzzy_located"],
+              "description": "C5: fuzzy_located يُستعمل لتحديد الموضع فقط؛ المخزَّن دائماً الجزء الأصلي الحرفي، ولا يبلغ Direct أبداً."
+            },
+            "quote_match_ratio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "I6: مُسمّاة عمداً quote_match_ratio لا score (مطابقة Analysis/Detailed Analysis 3.txt §4.5.1: 'سُمّي quote_match_ratio وليس score' — عمود core.claims.quote_match_ratio الفعلي)."
+            }
+          }
+        }
+      }
+    },
+    "language": { "type": "string", "enum": ["ar", "en", "mixed"] },
+    "claim_type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ليس قاموساً مغلقاً حالياً (core.claims.claim_type: text NOT NULL بلا CHECK). أمثلة واردة فعلاً في التحليل: 'DATA_SHARING'، 'USER_RIGHT'. لا تُخترع قائمة مغلقة هنا طالما التحليل لم يحسمها — راجع doc/OPEN_QUESTIONS.md."
+    },
+    "polarity": { "$ref": "taxonomy/polarity.schema.json" },
+    "modality": { "$ref": "taxonomy/modality.schema.json" },
+    "actions": {
+      "type": "array",
+      "items": { "$ref": "taxonomy/actions.schema.json" },
+      "minItems": 1
+    },
+    "data_categories": {
+      "type": "array",
+      "items": { "$ref": "taxonomy/data-categories.schema.json" },
+      "minItems": 1
+    },
+    "data_scope": {
+      "type": "string",
+      "enum": ["stated", "implied_all_user_data"],
+      "description": "'لا نشارك بياناتك' تعني implied_all_user_data ضمنياً؛ التسجيل الصريح يمنع الخلط عند المطابقة."
+    },
+    "recipient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["types", "scope", "named"],
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": { "$ref": "taxonomy/recipient-types.schema.json" },
+          "default": []
+        },
+        "scope": { "$ref": "taxonomy/recipient-scope.schema.json" },
+        "named": { "type": "array", "items": { "type": "string" }, "default": [] }
+      }
+    },
+    "purposes": {
+      "type": "array",
+      "items": { "$ref": "taxonomy/purposes.schema.json" },
+      "default": []
+    },
+    "purpose_bound": {
+      "type": "boolean",
+      "description": "§3.6.2/I16: إن كان true، لا يبلغ الحكم Direct إلا إذا كانت نسبة الغرض PA2."
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "$ref": "taxonomy/conditions.schema.json" },
+        "text": { "type": ["string", "null"] },
+        "span": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["start", "end"],
+              "properties": {
+                "start": { "type": "integer", "minimum": 0 },
+                "end": { "type": "integer", "minimum": 0 }
+              }
+            },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["text", "span"],
+        "properties": {
+          "text": { "type": "string" },
+          "span": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start", "end"],
+            "properties": {
+              "start": { "type": "integer", "minimum": 0 },
+              "end": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "recipient_types": {
+            "type": "array",
+            "items": { "$ref": "taxonomy/recipient-types.schema.json" }
+          },
+          "entity_names": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "description": "كائنات منفصلة بمواضع، لا تُدمج في النص الحر (core.claims.exceptions jsonb حر؛ additionalProperties=true هنا عمداً لمطابقة مرونة jsonb)."
+    },
+    "applies_to": { "type": ["string", "null"] },
+    "vagueness_flags": {
+      "type": "array",
+      "items": { "$ref": "taxonomy/vagueness-codes.schema.json" },
+      "default": []
+    },
+    "verifiability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "reason"],
+      "properties": {
+        "class": {
+          "$ref": "taxonomy/verifiability-class.schema.json"
+        },
+        "reason": { "type": "string" }
+      },
+      "description": "I13: الفئة C لا تنتج أبداً direct/potential/consistent. قاعدة V0 (C11) تُلزم الفئة D حين modality∈{POSSIBILITY,PERMISSION} أو condition∈{CONSENT_OPTOUT,USER_SETTING,AGE_GATE}."
+    },
+    "testable_predicates": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "params"],
+        "properties": {
+          "id": { "$ref": "taxonomy/testable-predicates.schema.json" },
+          "params": { "type": "object", "additionalProperties": true }
+        }
+      },
+      "description": "النموذج يختار محمولاً من القاموس المغلق ولا يؤلّفه (I17)."
+    },
+    "extraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "prompt_version", "taxonomy_version", "llm_confidence"],
+      "properties": {
+        "model": { "type": "string" },
+        "prompt_version": { "type": "string" },
+        "taxonomy_version": { "type": "string" },
+        "llm_confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

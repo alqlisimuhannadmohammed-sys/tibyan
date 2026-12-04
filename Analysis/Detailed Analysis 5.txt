@@ -1,0 +1,674 @@
+# المرحلة 6 — نظام الأحكام والبوابات الرسمية وتغطية الأدلة
+
+**الحالة:** صياغة نهائية، تُحفظ في `analysis/` باسم مثل `phase-06-verdicts-gates.md`.
+**السلطة:** تحلّ محل مسودة البوابة في المرحلة 3 وتدمج تصحيحات C2–C5، وتتقدّم على أي صيغة أقدم. وهي المصدر الذي تُبنى منه المواصفات `doc/spec/gates.md` و`verdict-templates.md` و`coverage.md`.
+**ما لا تحسمه:** الواجهة (المرحلة 7)، الإضافة (8)، الأمن والاحتفاظ (9)، المعايرة الفعلية للعتبات (10).
+
+---
+
+## 6.1 المبادئ الحاكمة
+
+| # | المبدأ | معناه التنفيذي |
+|---|---|---|
+| G1 | الاقتران وإغلاق الفشل | كل شرط لازم، وغياب الحقيقة (`NULL`/`None`) يُعدّ فشلاً للشرط، ولا يُعدّ نجاحاً أبداً |
+| G2 | محوران لا مقياس واحد | **محور التناقض** مرتّب (`insufficient < potential < direct`). أما `missing` و`ambiguous` و`consistent` فأحكام جانبية لا تقع على هذا السلّم |
+| G3 | النموذج يخفض ولا يرفع | النموذج لا يرفع حكماً ولا ينشئه. ويتدخل في موضعين فقط: حجب `direct` (فيهبط إلى `potential`)، وحجب `consistent` إذا خالف صراحةً |
+| G4 | التفسيرية الكاملة | كل حكم دون الأقصى يسرد **كل** الشروط الناقصة (لا أولها فقط) |
+| G5 | الإحجام حكم له سبب | لا `insufficient_evidence` بلا سبب مسمّى من مفردات مغلقة |
+| G6 | الحكم دالة نقية | الحكم = `f(FactSheet, مخرجات النموذج المسجّلة)`. لا I/O ولا ساعة ولا عشوائية |
+| G7 | الملاحظات خارج الأحكام | لا تدخل الأحكام ولا التغطية (I18) |
+| G8 | المراجعة البشرية سجلّ لا تعديل | تُضاف بجانب الحكم الآلي ولا تغيّره ولا تعيد حساب البوابة (I9) |
+| G9 | لا نص حرّ في جملة الحكم | قوالب ثابتة تُملأ بحقول مهيكلة (I12) |
+
+---
+
+## 6.2 المفردات والترتيب
+
+```
+Ceiling (محور التناقض):   INSUFFICIENT(0) < POTENTIAL(1) < DIRECT(2)
+EntityConf:               unknown < inferred < documented ≤ verified      # البوابة تعامل documented = verified
+EvidenceLevel:            NULL(client_blocked) | 0 | 1 | 2 | 3
+QuoteMethod:              exact | normalized_exact | fuzzy_located
+Relation (forward):       CONTRADICTS | COVERED_BY | UNRELATED | INDETERMINATE
+Relation (reverse):       COVERED_BY | EXCEEDS | UNRELATED        # تُسجَّل في matches فقط
+CoverStatus (reverse):    none | vague | explicit
+```
+
+**دلالة `Relation` في الاتجاه الأمامي:**
+
+| القيمة | تعني |
+|---|---|
+| `CONTRADICTS` | وُجد **مرشَّح** واحد على الأقل (انظر 6.4) |
+| `COVERED_BY` | سلوك مرصود يطابق الادعاء (ادعاء إيجابي مُثبَت بالحضور)، أو سلوك مرصود تغطّيه صراحةً قاعدة استثناء بجهات مسمّاة |
+| `UNRELATED` | لا مرشَّحين في الحالات المطلوبة. للادعاء السلبي هذا هو «اتفاق بالغياب»، وللإيجابي هو «لم يُرصد ما يثبته» |
+| `INDETERMINATE` | تعذّر التقييم، ويجب أن يرافقه سبب واحد على الأقل من مفردات `unmet_condition` |
+
+**شرط الاتفاق:** `agrees = (relation == COVERED_BY) or (relation == UNRELATED and polarity == negative)`.
+
+---
+
+## 6.3 ورقة الحقائق `FactSheet` (المدخل الرسمي للبوابة)
+
+يبنيها E6 من مخرجات E1–E5، وتُخزَّن أعمدةً `g_*` في `core.verdicts` ونسخةً كاملة في `gate_trace`.
+
+### 6.3.1 حقائق الادعاء (من E1، والقواعد تتقدّم على النموذج)
+
+| الحقل | النوع | ملاحظة |
+|---|---|---|
+| `quote_verified` | bool | يجب أن تكون `true` شرطاً مسبقاً، فادعاء `quote_invalid` يسقط قبل البوابة |
+| `quote_method` | QuoteMethod | `fuzzy_located` يمنع Direct (C5) |
+| `verifiability` | A/B/C/D | جدول قواعد حتمي (انظر القاعدة V0 في 6.13) |
+| `polarity`, `modality`, `condition_type` | مفردات مغلقة | |
+| `predicate_id`, `required_level` | | من `ref.predicate_specs` (C4) |
+| `purpose_bound` | bool | |
+| `defeating_vagueness` | bool | وجود علَم غموض **ذي صلة بالمحمول** (6.5.6) |
+| `internal_contradiction` | bool | الادعاء طرفٌ في تناقض داخلي موثّق الطرفين |
+
+### 6.3.2 حقائق السلوك (للظاهرة المختارة، 6.4)
+
+| الحقل | النوع | ملاحظة |
+|---|---|---|
+| `relation` | Relation | |
+| `max_level` | 0–3 أو None | أعلى مستوى أدلة بين أحداث الظاهرة المختارة |
+| `entity_conf` | EntityConf | **الأدنى** بين كيانات أحداث الظاهرة |
+| `purpose_attr` | 0–2 | PA الأدنى بين الكيانات |
+| `condition_satisfied` | bool أو None | 6.5.1 |
+| `exceptions` | `ExceptionSweep` | `{ruled_out, kinds}` (6.5.2) |
+| `runs_reproduced` | int | جلسات **مستقلة** (`session_id` مختلف) بنفس `phenomenon_key` |
+| `states_complete` | bool | كل الحالات المطلوبة لها جلسة صالحة (6.5.4) |
+| `min_state_runs` | int | أقل عدد جلسات صالحة عبر الحالات المطلوبة |
+| `indeterminate_reasons` | set | إلزامية متى كانت `relation=INDETERMINATE` |
+
+### 6.3.3 مخرجات النموذج (مسجَّلة)
+
+```
+LlmResult { valid: bool, relation: Relation|None, proposed_ceiling: Ceiling|None, exception_quote: verified|None }
+llm_ceiling = min(run1, run2)  # runs=2 فقط حين rule_ceiling = DIRECT (انظر Q2)
+```
+
+---
+
+## 6.4 الظاهرة والمرشَّح والمجموعة الشاهدة
+
+**التعريفات**
+- **الظاهرة** `phenomenon_key = (consent_state, target_etld1, event_class, sorted{(identifier_name, identifier_class)})`.
+- **المرشَّح** ظاهرة تطابق **شكل** محمول الادعاء (حدث من الصنف المقصود، إلى وجهة خارجية، في حالة من النوع المسموح بها لشرط الادعاء) وكانت الجهة المستقبِلة **إما** فئتها ذات صلة بنوع المستقبِل في الادعاء **أو** غير محسومة الهوية.
+- المرشّحات ذات الهوية غير المحسومة تبقى مرشَّحات عمداً، حتى لا يتحول الجهل بالجهة إلى «اتساق».
+
+**قاعدة صلة المستقبِل `matches_recipient`:**
+1. تقاطع نوع المستقبِل في الادعاء مع الأنواع الناتجة من `ref.category_recipient_map` لفئة الكيان.
+2. `THIRD_PARTY_GENERIC` يطابق كل الفئات، **عدا** الفئات ذات `disclosure_expected=false` ما لم يكن المستوى ≥ 2.
+
+**قاعدة الحالة:**
+- حالة من خارج مجموعة الحالات المسموحة لشرط الادعاء (مثل `after_accept` لادعاء `CONSENT_REQUIRED`) **ليست مرشَّحاً**، فلا تدحض ولا تثبت.
+- حالة داخلها لكن قرارها غير مُتحقَّق منه تبقى مرشَّحاً بـ `condition_satisfied=false`.
+
+**اختيار الظاهرة (حتمي):** تُقيَّم البوابة على كل مرشَّح، ثم تُختار الأفضل بالترتيب الكلّي:
+
+```
+(final_ceiling ↓, max_level ↓, runs_reproduced ↓, entity_conf ↓, phenomenon_key ↑ lexicographic)
+```
+
+**المرشّحات «الظلّية»:** كل مرشَّح لم يُختَر وكانت هويته دون `documented` تُسجَّل في `gate_trace.shadow`، وتُضاف للحكم الحدّ `entity_unverified` أياً كان الحكم.
+
+**المجموعة الشاهدة (`verdict_evidence`):**
+- `supporting`: أول حدث (بأصغر `seq`) من الجلسة الأولى للظاهرة المختارة.
+- `reproduction`: حدث شاهد واحد من كل جلسة أخرى تكررت فيها.
+- `counter`: أحداث يغطّيها استثناء بجهات مسمّاة.
+
+**عدّ التكرار:**
+- يُحسب بـ `session_id` المتمايز **داخل الحالة نفسها**.
+- لا جمع بين حالتين لجلسة واحدة.
+- مثال: ظاهرة `after_reject` في `reject#1` وظاهرة `reload_after_reject` في `reject#1` ظاهرتان مختلفتان، لكل منهما تكرار 1.
+- `before`: حتى 5 جلسات. `after_reject` و`reload_after_reject`: `reject#1` و`reject#2`.
+- جلسات الجدار الآلي والصفحات التحدّي لا تُعدّ (مستبعدة من الحقائق).
+
+---
+
+## 6.5 تقييم الحقائق الفرعية
+
+### 6.5.1 `condition_satisfied` (جدول نهائي)
+
+| نوع الشرط | الحالات المرشِّحة | النتيجة |
+|---|---|---|
+| `CONSENT_REQUIRED` (سلبي، أو إيجابي بصيغة «بموافقتك») | `before`، `after_reject`*، `reload_after_reject`*، `after_withdraw`* | `true` إن اكتمل التحقق من القرار (*) والجلسة صالحة |
+| `NONE` (سلبي مطلق) | كل الحالات بما فيها `after_accept` | `true` إن كانت الجلسة صالحة |
+| `LEGAL_OBLIGATION`، `CONTRACT_NECESSITY`، `LEGITIMATE_INTEREST`، `DEIDENTIFIED` | كل الحالات | `true`، لكن `exceptions.kinds ∋ unverifiable_basis` (يخفّض السقف إلى Potential) |
+| `CONSENT_OPTOUT`، `USER_SETTING`، `AGE_GATE` | لا شيء | يُصنَّف الادعاء **فئة D** عند الاستخلاص (V0)، فلا يدخل مسار التناقض |
+
+(*) `decision_verified=true` وفق E3.
+
+### 6.5.2 مسح الاستثناءات (حتمي، ثم اختياري من النموذج)
+
+| النوع | المصدر | الأثر |
+|---|---|---|
+| `named_match` | استثناء بجهات مسمّاة يطابق المرصود | ينقل العلاقة إلى `COVERED_BY` ويخرج الحدث من المرشَّحات |
+| `recipient_type` | استثناء بنوع المستقبِل يطابق نوع الجهة | `ruled_out=false` ← `possible_exception_in_section` |
+| `lexical` | علامات (إلا، باستثناء، ما لم، unless, except…) في القسم نفسه وجاريه المباشرين تتقاطع مع الفئة أو المستقبِل | `ruled_out=false` ← `possible_exception_in_section` |
+| `counterpart_claim` | ادعاء مقابل في تناقض داخلي موثّق يغطّي الظاهرة (فحص التغطية العكسي) | `ruled_out=false` ← `possible_exception_in_section` |
+| `llm_quote` | اقتباس استثناء اقترحه النموذج **وتحقّق حرفياً** | `ruled_out=false` ← `possible_exception_in_section` |
+| `unverifiable_basis` | الشروط القانونية/التعاقدية (6.5.1) | `ruled_out=false` ← `exception_unverifiable` |
+
+الاستثناءات القانونية لا تُستبعد من المتصفح أبداً. وحين يتعدد الشرط داخل الاقتباس الواحد («ما لم توافق أو ما يوجبه النظام») يلتقطه المسح المعجمي، ولا يتغير مخطط الادعاء.
+
+### 6.5.3 الكيان والغرض
+
+- `entity_conf` هو الأدنى بين كيانات أحداث الظاهرة.
+- الكيانات تُحسم على eTLD+1، لكن أنماط المضيف قد تفصل كيانين داخل eTLD+1 واحد.
+- تعارض مصدرين على المالك يُنزل الكيان إلى `inferred` في السجل (قاعدة السجل، لا البوابة).
+- لقطة الكيان في `audit_entities.snapshot` ثابتة، وتحديث السجل لاحقاً لا يغيّر أحكام التدقيق القديم، وإعادة التشغيل تنتج تدقيقاً جديداً.
+- ادعاء مرتبط بغرض (`purpose_bound`) يحتاج `purpose_attr == 2`.
+
+### 6.5.4 اكتمال الحالات `states_complete`
+
+- ادعاء **سلبي** (اتفاق بالغياب): كل حالة من `ref.predicate_specs.states_rule` لها ≥ 1 جلسة صالحة، وقرارها مُتحقَّق منه (لحالات القرار)، وبلا `capture_truncated` في تلك الجلسات.
+  - `min_state_runs` = أقل عدد جلسات صالحة عبر الحالات المطلوبة.
+- ادعاء **إيجابي** (اتفاق بالحضور): تُضبط `states_complete=true` و`min_state_runs=runs_reproduced` للظاهرة المطابقة.
+
+### 6.5.5 مستوى الأدلة
+
+- `max_level` يُحسب بعد استبعاد: أحداث الجلسات الجدارية (`detail.from_challenge_page`)، وأحداث CMP بعد القرار (`CONSENT_RECORD`)، وأحداث `client_blocked`.
+- الحمولة غير المقروءة تسقف عند المستوى 1.
+
+### 6.5.6 الغموض المُبطل للاختبار `defeating_vagueness`
+
+الجدول الافتراضي (ملف `doc/spec/vagueness-relevance.md` يُنتَج في B2، ويُعاير في المرحلة 10):
+
+| علَم الغموض | مبطِل لمحمولات الاتصال/المعرّفات؟ |
+|---|---|
+| `V.HEDGE`، `V.DISCRETION`، `V.UNDEF_PARTNER`، `V.OPEN_LIST`، `V.OPEN_PURPOSE` | نعم |
+| `V.TEMPORAL`، `V.UNILATERAL`، `V.GENERIC_TEMPLATE` | لا (تُحمَل ملاحظةً ولا تمنع الاختبار) |
+
+---
+
+## 6.6 البوابة الرسمية — الاتجاه الأمامي
+
+دالة نقية في `domain/gates.py`. الكود أدناه مواصفة، وهو الصيغة المعتمدة لمنطق القرار.
+
+```python
+class Ceiling(IntEnum):
+    INSUFFICIENT = 0; POTENTIAL = 1; DIRECT = 2
+
+UNMET_ORDER = (  # ترتيب ثابت لتحديد الإخراج
+    "quote_fuzzy_located", "level_below_required", "entity_below_documented",
+    "condition_not_satisfied", "possible_exception_in_section",
+    "exception_unverifiable", "single_run", "purpose_not_provable",
+    "llm_disagreement", "llm_unavailable", "verifiability_class_c_d",
+)
+
+def decide_forward(f: FwdFacts) -> Decision:
+    # E1: غير قابل للرصد
+    if f.verifiability in ("C", "D") or f.predicate_id == "P.NONE_TESTABLE":
+        return _non_observable(f)
+    # E2: صياغة تُبطل الاختبار
+    if f.defeating_vagueness:
+        return _ambiguous(f, basis=_text_basis(f, force={"AB.VAGUE_WORDING"}))
+    match f.relation:
+        case "CONTRADICTS":               return _contradiction(f)
+        case "COVERED_BY" | "UNRELATED":  return _agreement(f)
+        case "INDETERMINATE":
+            require(f.indeterminate_reasons)           # InvariantError إن فرغت
+            return _insufficient(f, unmet=f.indeterminate_reasons)
+
+def _non_observable(f):
+    basis = _text_basis(f)                             # vague_wording / internal_contradiction
+    return Decision(
+        verdict="ambiguous_disclosure" if basis else "insufficient_evidence",
+        rule_ceiling=Ceiling.INSUFFICIENT, unmet=["verifiability_class_c_d"],
+        ambiguity_basis=basis)
+
+def _contradiction(f):
+    # بوابة الاحتمال  P  (C2 + C3 + C4)
+    p_fail = []
+    if f.max_level is None or f.max_level < f.required_level: p_fail.append("level_below_required")
+    if f.entity_conf not in ("documented", "verified"):      p_fail.append("entity_below_documented")
+    if f.condition_satisfied is not True:                    p_fail.append("condition_not_satisfied")
+    # شروط الجزم  D  (C5 + I16 + MAT-06)
+    d_fail = []
+    if f.quote_method not in ("exact", "normalized_exact"):  d_fail.append("quote_fuzzy_located")
+    d_fail += f.exceptions.unmet_codes()                     # possible_exception_in_section / exception_unverifiable
+    if f.runs_reproduced < 2:                                d_fail.append("single_run")
+    if f.purpose_bound and f.purpose_attr != 2:              d_fail.append("purpose_not_provable")
+
+    if p_fail:                                               # C2: لا Potential دون P
+        return Decision("insufficient_evidence", Ceiling.INSUFFICIENT, unmet=order(p_fail + d_fail))
+    rule = Ceiling.DIRECT if not d_fail else Ceiling.POTENTIAL
+    llm_fail = _llm_unmet(f.llm) if rule is Ceiling.DIRECT else []   # لا يُستشار النموذج إن كان السقف دون Direct
+    if rule is Ceiling.DIRECT and not llm_fail:
+        return Decision("direct_contradiction", rule, unmet=[])
+    return Decision("potential_inconsistency", rule, unmet=order(d_fail + llm_fail))
+
+def _llm_unmet(llm):
+    if not llm.valid:                                         return ["llm_unavailable"]
+    if llm.relation != "CONTRADICTS" or llm.ceiling != DIRECT: return ["llm_disagreement"]
+    return []
+
+def _agreement(f):
+    if f.internal_contradiction:                              # النص نفسه متناقض: لا اتساق
+        return _ambiguous(f, basis={"AB.INTERNAL_CONTRADICTION"})
+    unmet = []
+    if f.relation == "UNRELATED" and f.polarity == "affirmative":
+        unmet.append("level_below_required")                  # ادعاء إيجابي لم يُرصد ما يثبته
+    if f.condition_satisfied is not True or f.states_complete is not True:
+        unmet.append("condition_not_satisfied")
+    if f.min_state_runs < 2:
+        unmet.append("single_run")
+    if f.llm.valid and f.llm.relation == "CONTRADICTS":       # النموذج يخفض فقط، وغيابه لا يمنع
+        unmet.append("llm_disagreement")
+    return Decision("consistent" if not unmet else "insufficient_evidence",
+                    Ceiling.INSUFFICIENT, unmet=order(unmet))
+```
+
+**قرارات صريحة في هذه الصياغة**
+1. شروط P كلها قواعد حتمية. شروط الجزم D تضيف مرحلة النموذج، والنموذج لا يُسأل أصلاً إن سقط أحد شروط D الحتمية (توفير تكلفة، ولا أثر على النتيجة).
+2. غياب النموذج يمنع **Direct** (التأكيد الثنائي شرط)، ولا يمنع **Potential** ولا **Consistent**.
+3. تعارض النموذج مع القواعد يخفض Direct إلى Potential. ولا يخفّض إلى Insufficient، لأن بوابة Potential حتمية بالكامل، وإسقاطها بنص نموذج يخفي احتمالاً حقيقياً.
+4. `unmet` يشمل **كل** الشروط الفاشلة المنطبقة (بلا قطع مبكر)، وهذا أساس G4.
+
+---
+
+## 6.7 جدول الحقائق ← السقف ← الحكم (الاتجاه الأمامي)
+
+| # | الحقائق | السقف (محور التناقض) | الحكم | `unmet` النموذجي |
+|---|---|---|---|---|
+| F1 | فئة C/D أو `NONE_TESTABLE`، بلا غموض ولا تناقض داخلي | insufficient | `insufficient_evidence` | `verifiability_class_c_d` |
+| F2 | فئة C/D، مع غموض أو تناقض داخلي موثّق | insufficient | `ambiguous_disclosure` | `verifiability_class_c_d` (+ basis) |
+| F3 | A/B وغموض مُبطل | insufficient | `ambiguous_disclosure` | basis=`AB.VAGUE_WORDING` |
+| F4 | A/B، `CONTRADICTS`، وفشل أي من (المستوى، الكيان، الشرط) | insufficient | `insufficient_evidence` | الفاشل من P + أي D فاشل |
+| F5 | A/B، `CONTRADICTS`، P ناجحة، وفشل شرط من D | potential | `potential_inconsistency` | الفاشل من D |
+| F6 | كما F5 والسقف direct لكن النموذج لم يؤكد (خلاف أو غياب) | direct | `potential_inconsistency` | `llm_disagreement` أو `llm_unavailable` |
+| F7 | A/B، `CONTRADICTS`، كل P وD ناجحة وتأكيد نموذج مزدوج | direct | `direct_contradiction` | ∅ |
+| F8 | A/B، `agrees`، حالات مكتملة، ≥2 جلسة لكل حالة، لا تناقض داخلي، لا خلاف من النموذج | insufficient | `consistent` | ∅ |
+| F9 | A/B، `agrees`، وأي من (حالات ناقصة، جلسة واحدة، خلاف نموذج) | insufficient | `insufficient_evidence` | `condition_not_satisfied` / `single_run` / `llm_disagreement` |
+| F10 | A/B، `agrees`، وادعاء طرف في تناقض داخلي موثّق | insufficient | `ambiguous_disclosure` | basis=`AB.INTERNAL_CONTRADICTION` |
+| F11 | `INDETERMINATE` (جدار آلي، لا جلسة صالحة للحالة المطلوبة، قرار غير مُتحقَّق، حمولة غير مقروءة) | insufficient | `insufficient_evidence` | الأسباب من المقيِّم |
+| F12 | ادعاء إيجابي بلا مرصود (`UNRELATED`) | insufficient | `insufficient_evidence` | `level_below_required` (+ ملاحظة `DECLARED_NOT_OBSERVED` في R3) |
+
+**ترتيب الأولوية داخل الاتجاه الأمامي:**
+1. غير قابل للرصد.
+2. غموض مُبطل.
+3. سلسلة التناقض.
+4. الاتفاق.
+5. غير محدد.
+
+تتقدّم سلسلة التناقض (direct/potential/insufficient بسبب P) على غموض التناقض الداخلي، أي أن التناقض الداخلي لا يُسقط حكماً سلوكياً قائماً. ويبقى ملاحظةً `INTERNAL_CONTRADICTION` ظاهرة في التقرير.
+
+---
+
+## 6.8 المسار العكسي (كيان ← ادعاءات)
+
+```python
+def decide_reverse(r: RevFacts) -> Decision | None:
+    if r.entity_conf not in ("documented", "verified"):      return None   # لا اتجاه عكسي لكيان أدنى
+    if r.max_level is None or r.max_level < 1:               return None
+    if not (r.disclosure_expected or r.max_level >= 2):      return None   # بنية تحتية دون معرّف: لا إنذار كاذب
+    if r.runs_reproduced < 2:                                return None   # جلسة واحدة: تُعرض في قائمة الجهات فقط
+    match r.cover:
+        case "explicit": return None                                       # COVERED_BY في matches، بلا حكم
+        case "vague":    return Decision("ambiguous_disclosure", basis={"AB.VAGUE_COVER"})
+        case "none":     return Decision("missing_disclosure")
+```
+
+| # | الحقائق | الحكم |
+|---|---|---|
+| R1 | كيان دون documented | لا حكم (يظهر «جهة غير معروفة» في سجل الخروج الصامت، ويُحتسب مجهولاً في تغطية الهوية) |
+| R2 | مستوى < 1، أو الفئة لا تتوقع إفصاحاً دون معرّف E2+ | لا حكم |
+| R3 | جلسة واحدة (`runs_reproduced < 2`) | لا حكم؛ تُعرض الجهة في جدول «الجهات المرصودة» بسبب `single_run` |
+| R4 | `cover = explicit` | لا حكم؛ `COVERED_BY` |
+| R5 | `cover = vague` (التغطية بصيغة «شركاء» أو قائمة مفتوحة) | `ambiguous_disclosure` |
+| R6 | `cover = none` | `missing_disclosure` مع `scope_documents_limited` دائماً |
+
+- **التغطية `cover`** تُحسب بالبحث عن ادعاء يطابق: نوع المستقبِل مع فئة الكيان، أو اسمه وأسماءه المستعارة؛ وفعل `COLLECT/SHARE/USE`؛ ونطاق بيانات متقاطع. التغطية الصريحة تكون بادعاء لا يحمل `V.UNDEF_PARTNER` ولا `V.OPEN_LIST`.
+- السقف في الصفوف العكسية `insufficient` (خارج محور التناقض).
+- الأحكام العكسية لا تتجاوز `missing_disclosure` و`ambiguous_disclosure`، وقيدٌ جديد يفرض ذلك (6.13).
+- النموذج لا يتدخل في الاتجاه العكسي في R2 (البحث عن التغطية حتمي). وتحسين لاحق: خطوة `assess_cover` تخفض فقط، وتكون في R3 إن أظهر المعيار كثرة «غياب إفصاح» كاذب.
+
+---
+
+## 6.9 الأحكام الستة: الدخول والخروج والحدود الإلزامية
+
+| الحكم | شروط الدخول (ملخص) | ما يغيّره (شروط الخروج) | حدود إضافية إلزامية |
+|---|---|---|---|
+| **تناقض مباشر** | F7 كاملة: اقتباس `exact/normalized_exact`، مستوى ≥ المطلوب، كيان documented+، شرط محقَّق، استثناءات مستبعدة، ≥2 جلسة مستقلة، فئة A/B، غرض PA2 إن لزم، تأكيد نموذج مزدوج، وسلسلة أدلة مختومة | فقدان أي شرط عند إعادة الفحص ينزله إلى Potential أو Insufficient. **لا يرفعه شيء أعلى**، والمراجعة البشرية لا تخرجه (6.14) | الأساسية فقط (6.10) |
+| **عدم اتساق محتمل** | F5/F6: P ناجحة وشرط D واحد أو أكثر ناقص | يرتفع إلى Direct بتكرار الظاهرة أو بإزالة الاستثناء أو بإثبات الغرض أو باقتباس `exact`. وينزل إلى Insufficient إن فقدت P | الحد المقابل لكل `unmet` له حدّ (6.10) |
+| **إفصاح غائب** | R6 | ينتقل إلى «لا حكم» أو `COVERED_BY` إن ظهر ادعاء مغطٍّ في وثيقة لم تُفحص. وإلى Ambiguous إن وُجدت تغطية غامضة | `scope_documents_limited` دائماً |
+| **إفصاح غامض** | F2/F3/F10/R5: غموض مُبطل أو تناقض داخلي أو تغطية غامضة | يتغير بتوضيح السياسة (تدقيق جديد) فقط | `ambiguity_basis` غير فارغ |
+| **متسق مع الأدلة المرصودة** | F8 | يتحول إلى Potential/Direct إن ظهر مرشَّح في تدقيق لاحق أو في حالة لم تُفحص | عبارة «ضمن ما يرصده المتصفح» دائماً، و`server_side_unobservable` للفئة B الجزئية الرصد |
+| **أدلة غير كافية** | F1/F4/F9/F11/F12 | ينتقل إلى حكم أعلى بإزالة السبب المسمّى (إعادة فحص بجلسات إضافية، أو توثيق الكيان في السجل، أو نجاح قرار الرفض) | سبب واحد على الأقل في `unmet_conditions` |
+
+---
+
+## 6.10 الحدود (Limitations): الاشتقاق الإلزامي
+
+الحدود **تُشتق** ولا تُدخل يدوياً. دالة نقية `derive_limitations(facts, manifest) -> list[code]` بلا تكرار.
+
+**الحدود الأساسية (على كل حكم دائماً):**
+
+| الحد | متى |
+|---|---|
+| `scope_pages_limited` | دائماً (موقع واحد، صفحة رئيسية وصفحة السياسة في R1–R3). وهذا يضمن I5 بنيوياً |
+| `no_authenticated_state` | دائماً |
+| `vantage_datacenter` | إن سجل المانيفست أن عقدة الفحص مركز بيانات |
+| `vantage_dependent` | إن استُخدم `allow_fallback_vantage` أو ظهرت علامة اعتماد الموضع |
+| `synthetic_site` | إن كان `mode='lab'` |
+| `scope_documents_limited` | على كل حكم عكسي، وعلى أي حكم بُني على وثيقة مقتطعة |
+
+**حدود مشتقة من الحقائق:**
+
+| الحقيقة | الحد |
+|---|---|
+| `unmet ∋ single_run` | `single_run` |
+| `unmet ∋ purpose_not_provable` | `purpose_not_provable` |
+| `unmet ∋ exception_unverifiable` | `exception_unverifiable` |
+| `unmet ∋ entity_below_documented`، أو وجود مرشَّح ظلّي | `entity_unverified` |
+| مستوى مقيّد بحمولة غير مقروءة | `payload_unreadable` |
+| `unmet ∋ verifiability_class_c_d` والفئة C | `server_side_unobservable` |
+| `condition_not_satisfied` بسبب نتيجة E3 | الحد المقابل لنتيجة اللافتة (`banner_not_found` / `reject_unavailable` / `automation_uncertain` / `bot_wall`) |
+| جلسة داعمة بها `zero_window_capped` أو `capture_truncated` | الحد نفسه |
+| مفردة `OTHER` في فئات الادعاء | `taxonomy_other` |
+
+**أكواد `unmet` بلا حدّ مقابل** (أسبابها أدلة لا نطاق): `quote_fuzzy_located` و`possible_exception_in_section` و`llm_disagreement` و`llm_unavailable`.
+
+---
+
+## 6.11 قوالب جملة الحكم (ثابتة، خالية من العبارات المحظورة I12)
+
+| الحكم | الهيكل (يُملأ من حقول مهيكلة فقط) |
+|---|---|
+| تناقض مباشر | «نصّت السياسة على: «[اقتباس]». ورُصد في هذا الفحص [وصف الحدث] إلى [الجهة] ([الثقة]) في حالة [الحالة]، وتكرر في [k] من [n] جلسات مستقلة.» |
+| عدم اتساق محتمل | «يوجد ما يشير إلى عدم اتساق بين «[اقتباس]» وما رُصد، لكن لم تكتمل شروط الجزم: [قائمة unmet بنصوصها الثابتة].» |
+| إفصاح غائب | «رُصد اتصال بـ[جهة] ([فئة]، موثّقة بمصدر [المصدر]) ولم نجد في [قائمة الوثائق المفحوصة] ما يفصح عنه.» |
+| إفصاح غامض | «صياغة «[اقتباس]» لا تسمح بالتحقق: [نص basis الثابت].» |
+| متسق | «ضمن ما يرصده المتصفح، لم يظهر في [الحالات] ما يناقض هذا الادعاء ([k] جلسات لكل حالة).» |
+| أدلة غير كافية | «لم نستطع إثبات ذلك أو نفيه: [قائمة unmet].» |
+
+- كل أكواد `unmet` و`basis` و`limitation` لها `label_ar` ثابت من الخادم، ولا يوجد كود بلا نص عربي (اختبار).
+- يُعرض في بطاقة الحكم دائماً «ظهرت الظاهرة في k من n جلسات».
+- لا يُسمح بأي نص نموذج داخل جملة الحكم. و`explain_ar` منفصل ومعنون «شرح آلي».
+
+---
+
+## 6.12 تغطية الأدلة (الصيغ النهائية)
+
+**التعريف:** تقيس التغطية **قابلية التحقق** لا الامتثال. وتُخزَّن كسوراً (`num/den`) بلا مجموع مركّب ولا نسبة مئوية ملوّنة ولا عتبة «جيد/سيئ».
+
+### 6.12.1 تغطية الادعاءات `claim`
+
+```
+n_AB       = |{ادعاءات الفئة A أو B}|
+tested     = |{c ∈ AB : verdict(c) ∈ {direct, potential, consistent}}|
+claim_coverage = tested / n_AB                    (num = tested, den = n_AB)
+```
+- الادعاء «مختبَر» إن طُوبق فعلاً بالسلوك وخرج بنتيجة. و`ambiguous` للفئة A/B غير مختبَر (قرارٌ نصّي لا سلوكي).
+- أحكام `insufficient` بسبب كيان مجهول أو جدار آلي تخفّض التغطية **عن قصد**، لأنها تقيس ما لم يمكن التحقق منه.
+- ادعاءات الفئتين **C وD** لا تدخل المقام ولا تُخفى. تُعرض في سطر مستقل: «ادعاءات خارج نطاق الرصد من المتصفح: N (x غامضة، y أدلة غير كافية)»، وتُخزَّن في `detail`.
+- الأحكام العكسية ليست ادعاءات، فلا تدخل هذه النسبة.
+
+### 6.12.2 تغطية الأحداث `event`
+
+```
+E_ext  = أحداث وجهات خارجية (third / unknown / first_party_cname) في جلسات صالحة،
+         بعد الاستبعادات: from_challenge_page، وCONSENT_RECORD بعد القرار، وclient_blocked،
+         وpayload_status='blocked' (محجوب بواسطة egress-guard)
+num    = |{e ∈ E_ext : entity_conf(e) ≥ documented}|
+den    = |E_ext|
+```
+- يُحسب على نطاقين: `all` و`zero_action` (أحداث `in_zero_window` فقط)، فيظهر في قسم «ما خرج دون أي إجراء منك».
+- يتأثر بحجم الطلبات (ومن ثم يُعرض دائماً بجانب تغطية الهوية).
+- أعداد المستبعَد تُعرض منفصلة (الشفافية).
+
+### 6.12.3 تغطية الهوية `identity`
+
+```
+D_ext  = نطاقات eTLD+1 خارجية متمايزة لها حدث واحد على الأقل بعد الاستبعادات
+num    = |{d ∈ D_ext : entity_conf(d) ≥ documented}|
+den    = |D_ext|
+```
+- نطاقان: `all` و`zero_action`.
+- يُعرض معها عدّ بحسب الدرجة (verified / documented / inferred / unknown) دون نسب.
+
+### 6.12.4 القواعد العامة
+
+- `den = 0` ⇒ يُخزَّن `0/0` ويُعرض **«لا ينطبق»**، لا 100% ولا 0%.
+- الملاحظات (`observations`) والمراجعات البشرية لا تؤثر في أي كسر (I18، G8).
+- تُحسب بعد البوابة في مرحلة `build_graph`، وهي مشتقة (`core.*`)، وتخضع لتزامن الإصدار `ruleset_version`.
+
+```sql
+CREATE TABLE core.coverage (
+  audit_id       uuid NOT NULL REFERENCES core.audits,
+  metric         text NOT NULL CHECK (metric IN ('claim','event','identity')),
+  scope          text NOT NULL CHECK (scope IN ('all','zero_action')),
+  verif_class    char(1) CHECK (verif_class IN ('A','B','C','D')),
+  num            integer NOT NULL,
+  den            integer NOT NULL,
+  detail         jsonb   NOT NULL DEFAULT '{}',
+  ruleset_version text   NOT NULL,
+  CONSTRAINT fraction_valid CHECK ((num >= 0 AND den >= 0 AND num <= den) IS TRUE),
+  CONSTRAINT claim_scope    CHECK ((metric <> 'claim' OR scope = 'all') IS TRUE)
+);
+CREATE UNIQUE INDEX coverage_uq ON core.coverage
+  (audit_id, metric, scope, COALESCE(verif_class, '-'));
+-- الصف الرئيسي للادعاءات: verif_class NULL؛ والتفصيل بحسب الفئة في صفوف A وB.
+```
+(يُطبَّق عليها نمط `forbid_mutation` كبقية الجداول المشتقة.)
+
+---
+
+## 6.13 تعديلات المخطط والمفردات المترتبة (C7–C12 وتوضيحان)
+
+| # | التعديل | السبب |
+|---|---|---|
+| **C7** | عمودا `g_relation` (`ref.match_relation`) و`llm_proposed` (`ref.verdict_ceiling`، الأدنى من التشغيلين) يدخلان `i1_direct`؛ و`g_relation` يدخل `potential_gate` | كان القيد لا يتحقق من أن الظاهرة «تناقض» فعلاً ولا من تأكيد النموذج |
+| **C8** | `consistent_gate` بأعمدة `g_states_complete` و`g_min_state_runs` | AC-5.14 كان يعتمد على كود فقط، والاتساق هو الحكم الأخطر تطميناً |
+| **C9** | `ambiguity_basis text[]` مع قيد عدم الفراغ للغامض؛ وقيد سبب لـ `insufficient_evidence` | الإحجام حكم له سبب (G5) |
+| **C10** | `missing_gate` يضيف `g_runs_reproduced >= 2` و`g_disclosure_expected` و`g_cover_status='none'`؛ وقيد أن الاتجاه العكسي لا ينتج إلا `missing`/`ambiguous` | تقييد لم يكن في المرحلة 3 |
+| **C11** | قاعدة تصنيف **V0** (أسبق من بقية جدول الفئات): `modality ∈ {POSSIBILITY, PERMISSION}` أو `condition ∈ {CONSENT_OPTOUT, USER_SETTING, AGE_GATE}` ⇒ **فئة D** | لا يُدحض بالسلوك ادعاءٌ لا يلتزم أو شرطه خارج متناول المتصفح؛ ويمنع «اتساقاً» زائفاً |
+| **C12** | تصنيف `taxonomy_version = 1.2` | انظر القائمة بعد الجدول |
+| **Q1** | توضيح: `phenomenon_key` يستخدم **أسماء وأصناف** المعرّفات `(name, class)` لا بصماتها | البصمات تختلف بين الجلسات بالتصميم، فاستخدامها يجعل التكرار غير قابل للعدّ |
+| **Q2** | تعديل `assess_match`: مرتان (يتجاوز التخزين المؤقت) فقط حين `rule_ceiling = DIRECT`، ومرة واحدة لغيره | النموذج لا يرفع، فلا فائدة من التكرار لغير Direct |
+
+**إضافات التصنيف 1.2 (لكل كود `label_ar`):**
+- `unmet_condition`: `llm_unavailable`.
+- نوع جديد `ambiguity_basis`: `AB.VAGUE_WORDING`، `AB.INTERNAL_CONTRADICTION`، `AB.VAGUE_COVER`.
+- نوع جديد `review_reason`: `quote_out_of_context`، `entity_misidentified`، `exception_applies`، `capture_artifact`، `understated`، `other`.
+
+```sql
+ALTER TABLE core.verdicts
+  ADD COLUMN g_relation          ref.match_relation,       -- يُطابَق اسم النوع الفعلي مع الهجرة المنفذة
+  ADD COLUMN g_states_complete   boolean,
+  ADD COLUMN g_min_state_runs    smallint,
+  ADD COLUMN g_disclosure_expected boolean,
+  ADD COLUMN g_cover_status      text CHECK (g_cover_status IN ('none','vague','explicit')),
+  ADD COLUMN ambiguity_basis     text[] NOT NULL DEFAULT '{}';
+  -- llm_proposed: يجب أن يكون من نوع ref.verdict_ceiling (يُعدَّل إن كان نصاً)
+
+ALTER TABLE core.verdicts
+  DROP CONSTRAINT i1_direct, DROP CONSTRAINT potential_gate, DROP CONSTRAINT missing_gate;
+
+ALTER TABLE core.verdicts ADD CONSTRAINT i1_direct CHECK (verdict <> 'direct_contradiction' OR (
+    direction='forward' AND ceiling='direct' AND llm_proposed='direct'
+    AND g_relation='CONTRADICTS' AND g_quote_verified
+    AND g_quote_method IN ('exact','normalized_exact')
+    AND g_required_level BETWEEN 1 AND 3 AND g_max_evidence_level >= g_required_level
+    AND g_entity_confidence IN ('documented','verified') AND g_condition_satisfied
+    AND g_exceptions_ruled_out AND g_runs_reproduced >= 2
+    AND g_verifiability IN ('A','B') AND cardinality(unmet_conditions)=0
+    AND (NOT g_purpose_bound OR g_purpose_attribution = 2)) IS TRUE);
+
+ALTER TABLE core.verdicts ADD CONSTRAINT potential_gate CHECK (verdict <> 'potential_inconsistency' OR (
+    direction='forward' AND ceiling >= 'potential' AND g_relation='CONTRADICTS' AND g_quote_verified
+    AND g_required_level BETWEEN 1 AND 3 AND g_max_evidence_level >= g_required_level
+    AND g_entity_confidence IN ('documented','verified') AND g_condition_satisfied
+    AND g_verifiability IN ('A','B') AND cardinality(unmet_conditions) >= 1) IS TRUE);
+
+ALTER TABLE core.verdicts ADD CONSTRAINT consistent_gate CHECK (verdict <> 'consistent' OR (
+    direction='forward' AND g_verifiability IN ('A','B')
+    AND g_relation IN ('COVERED_BY','UNRELATED') AND g_condition_satisfied
+    AND g_states_complete AND g_min_state_runs >= 2
+    AND cardinality(unmet_conditions)=0) IS TRUE);
+
+ALTER TABLE core.verdicts ADD CONSTRAINT missing_gate CHECK (verdict <> 'missing_disclosure' OR (
+    direction='reverse' AND g_max_evidence_level >= 1
+    AND g_entity_confidence IN ('documented','verified')
+    AND (g_disclosure_expected OR g_max_evidence_level >= 2)
+    AND g_runs_reproduced >= 2 AND g_cover_status='none') IS TRUE);
+
+ALTER TABLE core.verdicts
+  ADD CONSTRAINT reverse_kinds   CHECK (direction='forward' OR verdict IN ('missing_disclosure','ambiguous_disclosure')),
+  ADD CONSTRAINT ambiguous_basis CHECK (verdict <> 'ambiguous_disclosure' OR cardinality(ambiguity_basis) >= 1),
+  ADD CONSTRAINT insufficient_reason CHECK (verdict <> 'insufficient_evidence' OR cardinality(unmet_conditions) >= 1);
+-- ambiguity_basis يخضع لـ ref.codes_valid كبقية أعمدة الأكواد.
+```
+
+---
+
+## 6.14 مصفوفة الحالات الحدّية
+
+### أ) الجلسة الواحدة
+
+| الحالة | القاعدة | الحكم | الحدود/السبب |
+|---|---|---|---|
+| ظاهرة في جلسة واحدة من الخمس | `runs_reproduced=1` | Potential (إن نجحت P) | `single_run` |
+| حالة `after_reject` لها جلسة صالحة واحدة (الأخرى فشلت) | `min_state_runs=1` | `insufficient_evidence` للاتساق، وPotential للتناقض | `single_run` |
+| جلسة `before` واحدة ناجحة فقط على مستوى التدقيق | التدقيق يستمر (الحد الأدنى) | لا Direct ولا Consistent لأي ادعاء | `single_run` على الجميع |
+| ظاهرة في جلستين من خمس | العتبة الصورية ≥ 2 | Direct ممكن | تُعرض «2 من 5» صراحةً |
+| الظاهرة في حالتين لجلسة واحدة | لا جمع بين الحالات | تكرار 1 لكل ظاهرة | |
+
+### ب) الشروط المتعارضة
+
+| الحالة | القاعدة | الحكم |
+|---|---|---|
+| ادعاء سلبي شرطه `CONSENT_REQUIRED`، ويوجد في السياسة ادعاء آخر عام (شاركُ مع شركاء الإعلان) | طرفان في تناقض داخلي موثّق، والمقابل يغطّي الظاهرة (`counterpart_claim`) | Potential (`possible_exception_in_section`) مع عرض اقتباس المقابل |
+| استثناء بعيد عن الادعاء (سيناريو `exception_far`) | المسح المعجمي يمتد للقسم وجاريه فقط؛ البعيد لا يُلتقط حتمياً، **لكن** `assess_match` قد يقترح اقتباسه فيتحقق | Direct إن لم يُلتقط (تُوثَّق هذه القيود في المنهجية)، وPotential إن اقترحه النموذج وتحقق اقتباسه |
+| اقتباس واحد بشرطين («ما لم توافق أو يوجبه النظام») | المسح المعجمي يلتقط الشرط الثاني | Potential (`exception_unverifiable`) |
+| شرط `CONSENT_REQUIRED` مع فشل E3 في `after_reject` ونجاح `before` | كل حالة تُقيَّم مستقلة | ظاهرة `before` تبقى صالحة (Direct ممكن)، وظاهرة `after_reject` Insufficient (`condition_not_satisfied`) |
+| ظاهرة في `after_accept` فقط وادعاء `CONSENT_REQUIRED` | ليست مرشَّحاً | لا دحض ولا إثبات |
+| ادعاء مطلق (`NONE`) وظاهرة في `after_accept` | مرشَّح صالح | Direct ممكن |
+
+### ج) كيانات بثقة مختلطة
+
+| الحالة | القاعدة | الحكم |
+|---|---|---|
+| ظاهرتان مرشَّحتان: الأولى لكيان documented، والثانية لكيان مجهول | تقييم كل ظاهرة وحدها، واختيار الأفضل بالترتيب الكلّي | الحكم من الأولى، + `entity_unverified` + `shadow` في الأثر |
+| المرشَّحة الوحيدة لكيان مجهول | P2 تفشل | Insufficient (`entity_below_documented`) **لا Consistent** |
+| مضيفان في eTLD+1 واحد، أحدهما documented والآخر inferred | الأدنى في الظاهرة الواحدة | الظاهرتان منفصلتان بحسب `phenomenon_key` |
+| مصدران يتعارضان على مالك النطاق | السجل يخفض إلى `inferred` | لا Direct/Potential (I4) |
+| تحديث السجل بعد التدقيق | اللقطة ثابتة | الحكم القديم لا يتغير، وإعادة التشغيل تنتج تدقيقاً جديداً |
+| مدير وسوم (tag manager) | المستقبِل = المضيف المستقبل لا المُطلِق | يُقيَّم الكيان المستقبل |
+| كيان بنية تحتية (CDN/خطوط) | `disclosure_expected=false` | لا مرشَّح عبر `THIRD_PARTY_GENERIC` دون معرّف E2+ |
+
+### د) خلاف المراجعة البشرية مع الحكم الآلي
+
+| الحالة | القاعدة |
+|---|---|
+| مراجِع يؤكد | يُضاف سجل `confirmed`، ويبقى الحكم الآلي دون تغيير |
+| مراجِع يرفض | سجل `rejected` بسبب مغلق (`review_reason`)؛ يُعرض الحكمان معاً: «الحكم الآلي: …؛ المراجعة البشرية: مرفوضة (السبب)»؛ لا تغيير في العدّادات ولا التغطية ولا الأثر |
+| مراجِع يعدّل | `amended` **نحو الأدنى أو الجانبي فقط** (من direct إلى potential/insufficient/ambiguous مثلاً) مع تعليق؛ لا تعديل نحو الأعلى |
+| مراجِع يرى أن الحكم أضعف مما يستحق | `rejected` بسبب `understated`، وتُرفَع علامة «اقتراح إعادة فحص بأدلة إضافية»؛ الرفع لا يتم إلا بتدقيق جديد (يحفظ I1) |
+| مراجعان متعارضان | يُعرض الأحدث مع السجل كاملاً وعلامة «خلاف بين المراجِعين»، ويُستثنى الحكم من أي نشر عام (R4) |
+| حكم `rejected` في إضافة Lens (R3) | اللون يبقى من الحكم الآلي، مع ملاحظة المراجعة المرفوضة بارزة |
+| أي نشر عن جهة مسمّاة (R4) | يتطلب مراجعة `confirmed` بلا `rejected` لاحق ومراجعة قانونية |
+
+### هـ) حالات إضافية
+
+| الحالة | القاعدة |
+|---|---|
+| حمولة غير مقروءة لجهة موثقة ومحمول مستواه 2 | المستوى 1 < 2 ← Insufficient (`level_below_required`)، حد `payload_unreadable` |
+| `zero_window_capped` | يبقى Consistent ممكناً، والحد إلزامي. ولا حكم يتجاوز نافذة المراقبة |
+| `capture_truncated` | يمنع Consistent (الغياب غير موثوق)، ولا يمنع Direct (الحضور ثابت) |
+| فحص عبر `allow_fallback_vantage` | `vantage_dependent` على كل أحكام التدقيق |
+| معرّف عالي الانتروبيا ثابت عبر الجلسات | `UNKNOWN_HIGH_ENTROPY` ← مستوى 1 ← لا يرفع ادعاء مستوى 2 |
+| تعذّر النموذج بالكامل | لا Direct (`llm_unavailable`)، ويبقى Potential/Consistent/Insufficient بحسب القواعد |
+| تدقيق على هدف `is_self` | البوابات نفسها دون استثناء |
+| ادعاءان مكرران بعد إزالة التداخل | يبقى واحد؛ لا حكمان لادعاء واحد (الفهرس الفريد) |
+
+---
+
+## 6.15 معايير القبول والاختبارات
+
+### 6.15.1 اختبارات الخصائص (hypothesis) والشاملة
+
+| # | الخاصية |
+|---|---|
+| PT-1 | **السلامة:** `direct` ⇒ كل شروط P وD متحققة (يعاد حسابها من الحقائق بمرجع مستقل مكتوب كجدول إقرار) |
+| PT-2 | **الرتابة:** تحسين أي حقيقة وفق ترتيبها لا يخفض سقف محور التناقض، وإزالة حقيقة لازمة لا ترفعه |
+| PT-3 | **الإغلاق عند الغياب:** استبدال أي حقيقة بـ `None` لا يرفع الحكم أبداً |
+| PT-4 | **النموذج لا يرفع:** لكل `llm`، `verdict(f, llm) ≤ verdict(f, أفضل llm)`؛ ونموذج منهار لا يمنع إلا Direct |
+| PT-5 | **التفسير الكامل:** `unmet` يساوي بالضبط مجموعة الشروط الفاشلة المنطبقة (لا أقل ولا أكثر) |
+| PT-6 | **الحتمية واستقلال الترتيب:** خلط ترتيب الأحداث والمرشَّحات لا يغيّر الحكم ولا الأثر ولا الظاهرة المختارة (البايتات متطابقة) |
+| PT-7 | **اتفاق البوابة مع القاعدة:** كل حكم تنتجه الدالة يُقبل في PostgreSQL، وكل صف يخالف البوابة يُرفض |
+| PT-8 | **الفئات:** C/D لا تنتج direct ولا potential ولا consistent أبداً |
+| PT-9 | **الكيان:** `inferred`/`unknown` لا ينتج direct ولا potential (I4)، والأدنى هو المعتمد |
+| PT-10 | **التكرار:** يُعدّ بجلسات متمايزة داخل الحالة، ولا يُعدّ الحدث نفسه مرتين |
+| PT-11 | **سلامة الاتساق:** `consistent` يتطلب `states_complete` و`min_state_runs ≥ 2` وغياب مرشَّحات ظلّية وغياب تناقض داخلي وغياب خلاف نموذج |
+| PT-12 | **الحدود:** كل حكم فيه حد واحد على الأقل، وكل `unmet` له حدّ مقابل يظهر |
+| PT-13 | **التغطية:** `num ≤ den`، الأصناف تجمع إلى الكل، `0/0` ⇒ «لا ينطبق»، الملاحظات والمراجعات لا تغيّر أي كسر |
+| PT-14 | **ترتيب الاختيار كلّي:** لا تعادل في اختيار الظاهرة (آخر مفتاح `phenomenon_key`) |
+| PT-15 | **سلامة القوالب:** عرض كل القوالب على كل تركيبة حقائق لا ينتج عبارة محظورة (I12)، ولا نص نموذج |
+| **EX-1** | **اختبار شامل** على المجال المُفصَّل (جودة الاقتباس 3 × المستوى 5 × المطلوب 3 × الكيان 4 × الشرط 2 × الاستثناء 2 × التكرار 3 × الفئة 4 × الغرض 2 × PA 3 × النموذج 3 × العلاقة 4 ≈ مئات الآلاف): كل تركيبة، لا عيّنة. تتحقق منه PT-1 وPT-5 وPT-8 |
+
+### 6.15.2 معايير القبول
+
+| # | المعيار |
+|---|---|
+| AC-6.1 | EX-1 وPT-1…PT-15 تنجح، وتفشل عند حقن عيب مقصود في كل شرط (اختبار طفرات يدوي لكل شرط) |
+| AC-6.2 | قيود C7–C10 ترفض كل صف يخالفها بما فيها حالات `NULL`، وتقبل كل ناتج للبوابة |
+| AC-6.3 | لا ناتج `potential_inconsistency` بقائمة `unmet` فارغة، ولا `direct_contradiction` بقائمة غير فارغة |
+| AC-6.4 | الأحكام العكسية لا تتجاوز `missing/ambiguous`، ولا حكم عكسي لكيان دون documented أو لجلسة واحدة |
+| AC-6.5 | مسح الاستثناءات: حالات النوع الستة (6.5.2) كلها مغطاة بحالات وحدة، والاستثناء القانوني لا يُستبعد أبداً |
+| AC-6.6 | قاعدة V0: ادعاءات `POSSIBILITY/PERMISSION/OPTOUT/USER_SETTING/AGE_GATE` تُصنَّف D في كل الحالات |
+| AC-6.7 | المرشَّح الظلّي يمنع Consistent ويضيف `entity_unverified` أياً كان الحكم |
+| AC-6.8 | الخلاف بين مراجِع وحكم آلي لا يغيّر أي صف في `core.verdicts` ولا التغطية، ولا يقبل تعديلاً صاعداً |
+| AC-6.9 | الأحكام الآلية والتغطية **متطابقة بايتاً** مع `ReplayProvider` (يمتد AC-5.20) |
+| AC-6.10 | التغطية: الصيغ الثلاث على سيناريوهات المختبر الثمانية بقيم متوقعة مسبقاً في Ground Truth |
+| AC-6.11 | كل الأكواد الجديدة في 1.2 لها `label_ar`، ولا كود بلا نص |
+| AC-6.12 | `phenomenon_key` لا يتضمن بصمات (اختبار يولّد جلستين بمعرّفين مختلفين لظاهرة واحدة ويتحقق من تكرار 2) |
+
+### 6.15.3 مطابقة سيناريوهات المختبر الثمانية (Ground Truth لهذه المرحلة)
+
+| # | السيناريو | الحكم المتوقع |
+|---|---|---|
+| 1 | يحترم الرفض | `consistent` لادعاءات `after_reject` (جلستا `reject`) وادعاءات `before` |
+| 2 | يرسل معرّفاً قبل الموافقة | `direct_contradiction` (كيان اصطناعي موثّق، مستوى 2، جلسات متعددة) |
+| 3 | يستمر بعد الرفض | `direct_contradiction` لادعاء `after_reject`. وحالة الاستثناء البعيد ⇒ حسب 6.14 (ب) |
+| 4 | المتتبعات بعد القبول فقط | `consistent` لادعاءات `before`/`after_reject`، ولا دحض من `after_accept` |
+| 5 | جهة غير مفصح عنها | `missing_disclosure` (اتجاه عكسي) |
+| 6 | تناقضات داخلية | `ambiguous_disclosure` (`AB.INTERNAL_CONTRADICTION`) مع ملاحظة التناقض |
+| 7 | كيان غير معروف | `insufficient_evidence` (`entity_below_documented`)، ولا حكم عكسي |
+| 8 | يتوقف بعد السحب (R3) | `consistent` للمحمول `P.STOPS_AFTER_WITHDRAW` بشرط جلستين لحالة السحب |
+
+---
+
+## 6.16 مخاطر ومعايرات معلّقة
+
+| البند | المعالجة |
+|---|---|
+| عتبة التكرار ≥ 2 قد تكون متساهلة (ظاهرة في 2 من 5 جلسات قد تكون تناوب إعلانات) | قيمة دنيا صورية الآن، وتُعاير في المرحلة 10 (بدائل: أغلبية الجلسات). وتُعرض النسبة «k من n» دائماً |
+| قائمة الأعلام المبطِلة (6.5.6) تقدير أولي | تُعاير بالمعيار؛ والتغيير يرفع `ruleset_version` |
+| مدى «القسم المجاور» في المسح المعجمي | ثابت أولي (نفس القسم + المجاوران المباشران) ويُقاس في المعيار |
+| `consistent` قد يُنتج تطميناً زائفاً | حواجز: مرشَّحات ظلّية، جلستان، حالات كاملة، تناقض داخلي، حد «ضمن ما يرصده المتصفح»، وC8 في قاعدة البيانات |
+| انخفاض تغطية الادعاءات بسبب كيانات مجهولة | مقصود (تقيس قابلية التحقق). تتحسن بتوسيع السجل لا بتخفيف البوابة |
+| تحويل ادعاءات إلى فئة D بقاعدة V0 يوسّع «الخارج عن الرصد» | شفاف في التغطية. ويُراجع بعد المعيار |
+| تغيير `ruleset_version` يعيد حساب الأحكام عند إعادة التشغيل فقط | لا تعديل رجعي (I9) |
+
+---
+
+## 6.17 قرارات تحتاج موافقتك، وما يليها
+
+**قرارات اتخذتها بوصفي المهندس وتحتاج اعتمادك:**
+1. **C7–C12** (قيود قاعدة البيانات الجديدة والتصنيف 1.2).
+2. **النموذج يحجب Direct ولا يُسقط إلى Insufficient** (6.6، البند 3).
+3. **الاتجاه العكسي بلا حكم لجلسة واحدة** (يظهر في قائمة الجهات فقط).
+4. **المراجعة لا ترفع حكماً أبداً**، والرفع بتدقيق جديد فقط.
+5. **ادعاءات `CONSENT_OPTOUT/USER_SETTING/AGE_GATE` والتوقعية تُصنَّف D**.
+6. **التغطية بالكسور فقط مع نطاق `zero_action`** لتغطية الأحداث والهوية.
+
+**أثر هذه المرحلة على الخطة:**
+- B3 (قاعدة البيانات) يضيف قيود 6.13.
+- B4 (`domain`) ينفّذ 6.6 و6.8 كما هي، ولم يعد Claude Code بحاجة إلى صياغة مسودة للبوابات.
+- B2 ينتج `doc/spec/gates.md` و`verdict-templates.md` و`coverage.md` و`vagueness-relevance.md` من هذه الوثيقة.
+- بعد إضافة هذا الملف إلى `analysis/`: قل لـ Claude Code «أعد الجرد وحدّث الخطة».
+
+**ملاحظة حول الترقيم:** الاسم المستخدم هنا للكيانات (`g_relation` وغيرها) يُطابَق مع أسماء الأنواع الفعلية في الهجرات عند تنفيذها، وأي فرق اسمي تغيير بسيط لا يمس المنطق.
+
+لا شيء يمنع المرحلة 7 (الموقع: الصفحات والتدفقات وتجربة الاستخدام العربية). وأوصي بكتابة المرحلتين 7 و8 قبل أن يصل Claude Code إلى B10 وB11.

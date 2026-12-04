@@ -1,0 +1,294 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/capture-bundle.schema.json",
+  "title": "CaptureBundle",
+  "description": "حزمة الالتقاط التي يرفعها وكيل الماسح عبر POST /agent/v1/jobs/{id}/complete (Analysis/Detailed Analysis 3.txt §4.4.7 + §4.5.4). I7 مفروض هيكلياً: لا كائن كوكي/تخزين/معامل في هذا المخطط يملك حقل 'value'، فقط value_fingerprint+length+entropy_bits، وadditionalProperties=false على كل كائن قيمة يمنع إضافة أي حقل آخر (بما فيها 'value') — محاولة تمرير قيمة خام ترفضها أداة التحقق من المخطط نفسها، لا كفحص لاحق فقط. ترتيب الإدراج الذري في خدمة الإدخال: documents ← sessions ← events ← value_observations ← input_actions ← artifacts ← capture_receipts (§5.9أ). ملاحظة تصميمية: أحداث هذه الحزمة خام (قبل إثراء E4: بلا identifier_findings/entity_ref) خلافاً لمخطط event.schema.json المنطقي المُثرى؛ تصنيف المعرّفات يجري في tibyan-worker لا في الماسح (§5.6أ).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_id",
+    "audit_id",
+    "node_id",
+    "agent_version",
+    "chromium_version",
+    "scan_profile_id",
+    "documents",
+    "sessions",
+    "events",
+    "value_observations",
+    "input_actions",
+    "artifacts",
+    "bundle_sha256",
+    "signature",
+    "key_id"
+  ],
+  "properties": {
+    "job_id": { "type": "string" },
+    "audit_id": { "type": "string" },
+    "node_id": { "type": "string" },
+    "agent_version": { "type": "string" },
+    "chromium_version": { "type": "string" },
+    "capture_kind": {
+      "type": "string",
+      "enum": ["static_fetch", "browser_v1"],
+      "default": "static_fetch",
+      "description": "B24 (BEH-06/07/08 evidence-ingest wiring): مميّز حقيقي لشكل الحزمة — 'browser_v1' (`tibyan_scanner.capture.bundle.build_capture_bundle`) يحمل جلسة Chromium حقيقية واحدة بسجل أحداث/قيم كامل يُعالَج عبر tibyan.worker.stages.run_analyze_behavior؛ 'static_fetch' (الافتراضي) هو مسار الجلب الثابت الموروث من B7/B8. حقل اختياري (لا required) — غيابه يعني 'static_fetch' دائماً، فلا كسر رجعي لأي مُرسِل سابق لا يملئه."
+    },
+    "scan_profile_id": {
+      "type": "string",
+      "description": "معرّف ملف الفحص الثابت المُطبَّق على كل جلسات هذه الحزمة (المحتوى الكامل في core.manifests، لا يتكرر هنا)."
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "kind",
+          "source",
+          "fetched_at",
+          "lang",
+          "extraction_method",
+          "text_original",
+          "sha256_text"
+        ],
+        "properties": {
+          "document_id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["privacy_policy", "cookie_policy", "other"] },
+          "source": {
+            "type": "string",
+            "enum": ["auto_discovered", "user_url", "user_text", "lens"]
+          },
+          "url": { "type": ["string", "null"] },
+          "final_url": { "type": ["string", "null"] },
+          "fetched_at": { "type": "string", "format": "date-time" },
+          "http_status": { "type": ["integer", "null"] },
+          "content_type": { "type": ["string", "null"] },
+          "lang": { "type": "string", "enum": ["ar", "en", "mixed", "other"] },
+          "extraction_method": { "type": "string" },
+          "text_original": { "type": "string" },
+          "sha256_text": { "type": "string" },
+          "detail": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "أثر اكتشاف السياسة (C6: evid.documents.detail jsonb)."
+          }
+        }
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session_id",
+          "job_id",
+          "flow",
+          "repetition_no",
+          "profile_id",
+          "browser_version",
+          "user_agent",
+          "started_at",
+          "status",
+          "banner_outcome",
+          "zero_window_start_ms",
+          "input_actions_in_zero_window"
+        ],
+        "properties": {
+          "session_id": { "type": "string" },
+          "job_id": { "type": "string" },
+          "flow": { "type": "string", "enum": ["baseline", "reject", "accept", "partial"] },
+          "repetition_no": { "type": "integer", "minimum": 1 },
+          "profile_id": { "type": "string" },
+          "browser_version": { "type": "string" },
+          "user_agent": { "type": "string" },
+          "started_at": { "type": "string", "format": "date-time" },
+          "ended_at": { "type": ["string", "null"], "format": "date-time" },
+          "status": { "type": "string", "enum": ["captured", "failed"] },
+          "failure_code": {
+            "anyOf": [{ "$ref": "taxonomy/capture-failure-codes.schema.json" }, { "type": "null" }]
+          },
+          "banner_outcome": { "$ref": "taxonomy/banner-outcomes.schema.json" },
+          "banner_info": { "type": "object", "additionalProperties": true, "default": {} },
+          "zero_window_start_ms": { "type": "integer", "minimum": 0 },
+          "zero_window_end_ms": { "type": ["integer", "null"] },
+          "input_actions_in_zero_window": {
+            "type": "integer",
+            "enum": [0],
+            "description": "I14 (CHECK i14_zero_window في DB): يجب أن تكون 0 دائماً."
+          },
+          "egress_country": { "type": ["string", "null"], "minLength": 2, "maxLength": 2 },
+          "egress_asn": { "type": ["integer", "null"] },
+          "observation_window_ms": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "default": null,
+            "description": "I14/`sa_visitor_v1`: real elapsed milliseconds (from navigation start) the capture spent observing this session for network quiet before taking its second cookie/storage snapshot — bounded by the profile's own min/quiet/max observation-window parameters (`tibyan_scanner.scan_profile.ScanProfile`). `null` only for a capture made before this field existed (never fabricated for an old bundle)."
+          },
+          "observation_window_capped": {
+            "type": "boolean",
+            "default": false,
+            "description": "True exactly when the observation window hit its configured maximum without the page ever going network-quiet for the configured quiet period (a page that never idles) — surfaced as the existing closed limitation code `zero_window_capped` (`taxonomy/limitation-codes.schema.json`), never a new code (I17)."
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session_id",
+          "seq",
+          "t_ms",
+          "consent_state",
+          "in_zero_window",
+          "trigger_kind",
+          "interaction_level",
+          "type",
+          "target_host",
+          "target_etld1",
+          "query_param_names",
+          "initiator_chain",
+          "payload_status",
+          "body_field_names",
+          "client_blocked"
+        ],
+        "properties": {
+          "session_id": { "type": "string" },
+          "seq": { "type": "integer", "minimum": 0 },
+          "t_ms": { "type": "integer", "minimum": 0 },
+          "consent_state": { "$ref": "taxonomy/consent-state.schema.json" },
+          "in_zero_window": { "type": "boolean" },
+          "trigger_kind": { "type": "string" },
+          "interaction_level": { "type": "string", "enum": ["none", "passive", "active"] },
+          "type": { "$ref": "taxonomy/event-type.schema.json" },
+          "method": { "type": ["string", "null"] },
+          "resource_type": { "type": ["string", "null"] },
+          "url_scheme": { "type": ["string", "null"] },
+          "target_host": { "type": "string" },
+          "target_etld1": { "type": "string" },
+          "path_redacted": { "type": ["string", "null"] },
+          "query_param_names": { "type": "array", "items": { "type": "string" } },
+          "remote_ip": {
+            "type": ["string", "null"],
+            "description": "عنوان الهدف الخارجي (ليس عنوان المستخدم)."
+          },
+          "cname_chain": { "type": ["array", "null"], "items": { "type": "string" } },
+          "initiator_chain": {
+            "type": "array",
+            "description": "BEH-04 (B19/B20 الجلسة الثانية، `tibyan_scanner.capture.initiator_chain.initiator_chain_to_jsonable`): قائمة كائنات {kind, url, frame_etld1}، المُبادِر الأقرب أولاً — لا قائمة نصوص (تصحيح لهذا المخطط: كانت الصيغة الأصلية هنا 'array of string' قبل أن يُبنى BEH-04 فعلياً في جلسة لاحقة، `doc/DECISIONS.md`).",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": { "type": "string", "enum": ["script", "parser"] },
+                "url": { "type": ["string", "null"] },
+                "frame_etld1": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "payload_status": {
+            "type": "string",
+            "enum": ["readable", "unreadable", "not_captured", "blocked"]
+          },
+          "body_field_names": { "type": "array", "items": { "type": "string" } },
+          "client_blocked": { "type": "boolean", "default": false },
+          "detail": { "type": "object", "additionalProperties": true, "default": {} }
+        }
+      }
+    },
+    "value_observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session_id",
+          "source_kind",
+          "seq",
+          "name",
+          "value_fingerprint",
+          "value_len",
+          "entropy_bits",
+          "charset_class"
+        ],
+        "properties": {
+          "session_id": { "type": "string" },
+          "source_kind": { "$ref": "taxonomy/source-kind.schema.json" },
+          "event_ref": {
+            "type": ["string", "null"],
+            "description": "مرجع لحدث هذه الحزمة (session_id#seq) إن وُجد."
+          },
+          "snapshot_label": { "type": ["string", "null"] },
+          "seq": { "type": "integer", "minimum": 0 },
+          "name": { "type": "string" },
+          "scope_host": { "type": ["string", "null"] },
+          "value_fingerprint": {
+            "type": "string",
+            "description": "I7: value_fp = HMAC-SHA256(fp_key, value)[:16] (hex/base64). لا قيمة خام أبداً — لاحظ عدم وجود خاصية 'value' في هذا الكائن (additionalProperties=false)."
+          },
+          "value_len": { "type": "integer", "minimum": 0 },
+          "entropy_bits": { "type": "number", "minimum": 0 },
+          "charset_class": { "$ref": "taxonomy/charset-class.schema.json" },
+          "attrs": { "type": "object", "additionalProperties": true, "default": {} }
+        }
+      }
+    },
+    "input_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session_id", "seq", "t_ms", "kind"],
+        "properties": {
+          "session_id": { "type": "string" },
+          "seq": { "type": "integer", "minimum": 0 },
+          "t_ms": { "type": "integer", "minimum": 0 },
+          "kind": { "type": "string" },
+          "target_desc": {
+            "type": ["string", "null"],
+            "description": "وصف الهدف (الدور والنص)، لا قيم (I14/I7)."
+          }
+        }
+      },
+      "description": "البرهان على I14: كل إدخال صنعناه مسجَّل صراحة، فلا إدخال صامت غير مفسَّر."
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["artifact_id", "kind", "sha256", "size_bytes", "media_type"],
+        "properties": {
+          "artifact_id": { "type": "string" },
+          "session_id": { "type": ["string", "null"] },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "har_redacted",
+              "screenshot",
+              "dom_snapshot",
+              "policy_html",
+              "consent_ui_snapshot"
+            ]
+          },
+          "sha256": { "type": "string" },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "media_type": { "type": "string" }
+        }
+      },
+      "description": "البيانات الوصفية فقط؛ الملفات ذاتها تُرفع عبر PUT /jobs/{id}/artifacts/{name} مع X-Content-SHA256."
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "description": "SHA-256 لكامل الحزمة قبل التوقيع (يُخزَّن في evid.capture_receipts.bundle_sha256)."
+    },
+    "signature": { "type": "string", "description": "توقيع Ed25519 للوكيل." },
+    "key_id": { "type": "string" }
+  }
+}

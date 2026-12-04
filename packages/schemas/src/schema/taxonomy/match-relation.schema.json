@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/match-relation.schema.json",
+  "title": "MatchRelation",
+  "description": "علاقة المطابقة الذرّية بين ادعاء وحدث/جهة (مدخل للبوابة، وليست حكماً). (المصدر: Analysis/Detailed Analysis 2.txt §3.8 / Analysis/Detailed Analysis 5.txt §6.13 (C7). الإنفاذ في قاعدة البيانات: check_constraint (core.matches.relation) و postgres_enum (ref.match_relation على core.verdicts.g_relation، أُضيف بتصحيح C7 §6.13) — نفس المفردات على عمودين بآليتي إنفاذ مختلفتين. taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["CONTRADICTS", "COVERED_BY", "EXCEEDS", "UNRELATED", "INDETERMINATE"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "check_constraint (core.matches.relation) و postgres_enum (ref.match_relation على core.verdicts.g_relation، أُضيف بتصحيح C7 §6.13) — نفس المفردات على عمودين بآليتي إنفاذ مختلفتين",
+    "terms": [
+      {
+        "code": "CONTRADICTS",
+        "label_ar": "يناقض",
+        "label_en": "Contradicts"
+      },
+      {
+        "code": "COVERED_BY",
+        "label_ar": "مغطّى بالإفصاح",
+        "label_en": "Covered by disclosure"
+      },
+      {
+        "code": "EXCEEDS",
+        "label_ar": "أوسع من الإفصاح",
+        "label_en": "Exceeds the disclosure"
+      },
+      {
+        "code": "UNRELATED",
+        "label_ar": "غير ذي صلة",
+        "label_en": "Unrelated"
+      },
+      {
+        "code": "INDETERMINATE",
+        "label_ar": "غير محدَّد",
+        "label_en": "Indeterminate"
+      }
+    ]
+  }
+}

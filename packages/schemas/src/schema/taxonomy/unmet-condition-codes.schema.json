@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/unmet-condition-codes.schema.json",
+  "title": "UnmetConditionCode",
+  "description": "أكواد الشروط غير المتحققة المسجَّلة في core.verdicts.unmet_conditions. (المصدر: Analysis/Detailed Analysis 4.txt §5.13 + Analysis/Detailed Analysis 5.txt §6.13. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='unmet_condition'؛ نوع أُضيف بتصحيح C4/§5.13، وأُضيف له llm_unavailable بتصحيح C7/§6.13). taxonomy_version=1.2. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "quote_fuzzy_located",
+    "single_run",
+    "entity_below_documented",
+    "level_below_required",
+    "condition_not_satisfied",
+    "possible_exception_in_section",
+    "exception_unverifiable",
+    "purpose_not_provable",
+    "llm_disagreement",
+    "verifiability_class_c_d",
+    "llm_unavailable"
+  ],
+  "x_taxonomy": {
+    "version": "1.2",
+    "kind": "unmet_condition",
+    "backing": "ref.taxonomy_terms (kind='unmet_condition'؛ نوع أُضيف بتصحيح C4/§5.13، وأُضيف له llm_unavailable بتصحيح C7/§6.13)",
+    "terms": [
+      {
+        "code": "quote_fuzzy_located",
+        "label_ar": "الاقتباس بموقع تقريبي لا حرفي",
+        "label_en": "Quote located fuzzily, not exact"
+      },
+      {
+        "code": "single_run",
+        "label_ar": "لم تتكرر الظاهرة في جلستين مستقلتين",
+        "label_en": "Not reproduced across two independent sessions"
+      },
+      {
+        "code": "entity_below_documented",
+        "label_ar": "ثقة الجهة دون documented",
+        "label_en": "Entity confidence below documented"
+      },
+      {
+        "code": "level_below_required",
+        "label_ar": "مستوى الدليل دون المطلوب للمحمول",
+        "label_en": "Evidence level below the predicate's required level"
+      },
+      {
+        "code": "condition_not_satisfied",
+        "label_ar": "شرط الادعاء غير متحقق",
+        "label_en": "Claim condition not satisfied"
+      },
+      {
+        "code": "possible_exception_in_section",
+        "label_ar": "احتمال استثناء في القسم نفسه أو المجاور",
+        "label_en": "Possible exception in the same/adjacent section"
+      },
+      {
+        "code": "exception_unverifiable",
+        "label_ar": "استثناء لا يمكن نفيه تقنياً من المتصفح",
+        "label_en": "Exception cannot be technically ruled out"
+      },
+      {
+        "code": "purpose_not_provable",
+        "label_ar": "الغرض غير مثبت رغم الاتصال",
+        "label_en": "Purpose not provable from the connection alone"
+      },
+      {
+        "code": "llm_disagreement",
+        "label_ar": "اختلاف بين تشغيلتي النموذج المستقلتين",
+        "label_en": "Disagreement between the two independent model runs"
+      },
+      {
+        "code": "verifiability_class_c_d",
+        "label_ar": "فئة قابلية التحقق C أو D",
+        "label_en": "Verifiability class C or D"
+      },
+      {
+        "code": "llm_unavailable",
+        "label_ar": "تعذر الوصول إلى النموذج",
+        "label_en": "Model unavailable"
+      }
+    ]
+  }
+}

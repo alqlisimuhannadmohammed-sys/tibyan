@@ -1,0 +1,29 @@
+{
+  "name": "tibyan-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "تبيان (Tibyan) — npm workspaces root for apps/web, apps/extension, packages/schemas.",
+  "workspaces": [
+    "apps/web",
+    "apps/extension",
+    "packages/schemas"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dup": "jscpd --config .jscpd.json",
+    "schemas:generate": "python packages/schemas/codegen/generate.py",
+    "schemas:check": "python packages/schemas/codegen/generate.py --check"
+  },
+  "devDependencies": {
+    "typescript": "5.7.2",
+    "eslint": "9.17.0",
+    "@eslint/js": "9.17.0",
+    "typescript-eslint": "8.19.0",
+    "prettier": "3.4.2",
+    "jscpd": "4.0.5"
+  }
+}

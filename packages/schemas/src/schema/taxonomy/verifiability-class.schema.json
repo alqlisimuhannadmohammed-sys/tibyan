@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/verifiability-class.schema.json",
+  "title": "VerifiabilityClass",
+  "description": "فئة قابلية التحقق A-D (I13: فئة C لا تنتج أبداً direct/potential/consistent). قاعدة V0 (تصحيح C11، المرحلة 6): بعض الادعاءات تُصنَّف D إلزامياً بحسب modality/condition بصرف النظر عن أي شيء آخر. (المصدر: Analysis/Detailed Analysis 2.txt §3.4.2. الإنفاذ في قاعدة البيانات: postgres_enum (ref.verif_class). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["A", "B", "C", "D"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "postgres_enum (ref.verif_class)",
+    "terms": [
+      {
+        "code": "A",
+        "label_ar": "سلوك متصفح مباشر",
+        "label_en": "Direct browser behavior"
+      },
+      {
+        "code": "B",
+        "label_ar": "مرصود جزئياً",
+        "label_en": "Partially observable"
+      },
+      {
+        "code": "C",
+        "label_ar": "غير قابلة للرصد",
+        "label_en": "Unobservable"
+      },
+      {
+        "code": "D",
+        "label_ar": "نصية بنيوية",
+        "label_en": "Structural/textual"
+      }
+    ]
+  }
+}

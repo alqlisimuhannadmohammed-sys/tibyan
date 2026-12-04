@@ -1,0 +1,30 @@
+{
+  "event_id": "e-9144",
+  "session_id": "s-reject-1",
+  "seq": 12,
+  "t_ms": 410,
+  "consent_state": "after_reject",
+  "in_zero_window": false,
+  "trigger": {
+    "kind": "navigation",
+    "interaction_level": "active"
+  },
+  "type": "REQUEST",
+  "method": "GET",
+  "resource_type": "script",
+  "target": {
+    "host": "cdn.example.lab",
+    "etld1": "example.lab",
+    "path_redacted": "/static/app.js"
+  },
+  "party": {
+    "relation": "first_party"
+  },
+  "initiator_chain": ["page"],
+  "identifier_findings": [],
+  "data_fields_observed": [],
+  "payload_status": "readable",
+  "evidence_level": "E0",
+  "entity_ref": null,
+  "artifacts": ["har:s-reject-1#12"]
+}

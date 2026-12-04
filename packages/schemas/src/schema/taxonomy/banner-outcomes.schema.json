@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/banner-outcomes.schema.json",
+  "title": "BannerOutcome",
+  "description": "نتيجة التعامل مع بانر الموافقة. (المصدر: Analysis/Detailed Analysis 2.txt §3.7.2. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='banner_outcome'); ملاحظة مطابقة: عمود evid.sessions.banner_outcome مُعرَّف text NOT NULL بلا CHECK صريح في المخطط المنشور حتى الآن رغم كونه قائمة مغلقة في النص — راجع doc/DECISIONS.md. taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "NO_BANNER",
+    "BANNER_FOUND_REJECT_OK",
+    "BANNER_FOUND_NO_REJECT_BUTTON",
+    "BANNER_FOUND_REJECT_NEEDS_SETTINGS",
+    "AUTOMATION_FAILED",
+    "BANNER_BLOCKED_BY_BOT_WALL"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "banner_outcome",
+    "backing": "ref.taxonomy_terms (kind='banner_outcome'); ملاحظة مطابقة: عمود evid.sessions.banner_outcome مُعرَّف text NOT NULL بلا CHECK صريح في المخطط المنشور حتى الآن رغم كونه قائمة مغلقة في النص — راجع doc/DECISIONS.md",
+    "terms": [
+      {
+        "code": "NO_BANNER",
+        "label_ar": "لا بانر",
+        "label_en": "No banner shown"
+      },
+      {
+        "code": "BANNER_FOUND_REJECT_OK",
+        "label_ar": "بانر موجود، الرفض نجح",
+        "label_en": "Banner found, reject succeeded"
+      },
+      {
+        "code": "BANNER_FOUND_NO_REJECT_BUTTON",
+        "label_ar": "بانر موجود بلا زر رفض",
+        "label_en": "Banner found, no reject button"
+      },
+      {
+        "code": "BANNER_FOUND_REJECT_NEEDS_SETTINGS",
+        "label_ar": "الرفض يتطلب خطوات إضافية عبر الإعدادات",
+        "label_en": "Rejection requires additional steps via settings"
+      },
+      {
+        "code": "AUTOMATION_FAILED",
+        "label_ar": "فشلت الأتمتة",
+        "label_en": "Automation failed"
+      },
+      {
+        "code": "BANNER_BLOCKED_BY_BOT_WALL",
+        "label_ar": "حُجبت الجلسة بجدار بوتات",
+        "label_en": "Blocked by a bot wall"
+      }
+    ]
+  }
+}

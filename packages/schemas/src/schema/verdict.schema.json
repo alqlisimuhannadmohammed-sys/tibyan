@@ -1,0 +1,104 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/verdict.schema.json",
+  "title": "VerdictRecord",
+  "description": "سجل الحكم الكامل الصادر عن محرك قرينة، مطابق حرفياً لأعمدة core.verdicts بعد تطبيق كل تصحيحات C1-C12 (Analysis/Detailed Analysis 3.txt §4.5.3 + Analysis/Detailed Analysis 4.txt §5.14 (C1-C6) + Analysis/Detailed Analysis 5.txt §6.13 (C7-C12)). كان هذا الملف في B1 هو الأحكام الستة فقط؛ تلك المفردة انتقلت إلى taxonomy/verdict-kind.schema.json (مطابقة اسم نوع PostgreSQL ref.verdict_kind) وهذا الملف صار سجل الحكم الكامل بحقول حقائق البوابة (g_*) حتى تتفق JSON Schema وقاعدة البيانات من اليوم الأول. ملاحظة أمانة: قيود XOR بين direction/claim_id/audit_entity_id وكل قيود CHECK الحتمية (i1_direct/potential_gate/consistent_gate/missing_gate وغيرها) مفروضة في قاعدة البيانات فقط (A6: قاعدة البيانات خط الدفاع الأخير)؛ هذا المخطط يوثّق الشكل السلكي/التخزيني ولا يكرر منطق البوابة.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verdict_id",
+    "audit_id",
+    "direction",
+    "verdict",
+    "ceiling",
+    "unmet_conditions",
+    "limitations",
+    "ambiguity_basis",
+    "gate_trace",
+    "rules_version",
+    "created_at"
+  ],
+  "properties": {
+    "verdict_id": { "type": "string", "description": "core.verdicts.verdict_id (uuid)." },
+    "audit_id": { "type": "string", "description": "core.verdicts.audit_id (uuid)." },
+    "direction": {
+      "type": "string",
+      "enum": ["forward", "reverse"],
+      "description": "forward: ادعاء←أحداث. reverse: جهة←ادعاءات (C10: لا تنتج إلا missing_disclosure/ambiguous_disclosure)."
+    },
+    "claim_id": {
+      "type": ["string", "null"],
+      "description": "مطلوب حين direction='forward' فقط (قيد DB، غير مفروض هنا)."
+    },
+    "audit_entity_id": {
+      "type": ["integer", "null"],
+      "description": "مطلوب حين direction='reverse' فقط (قيد DB، غير مفروض هنا)."
+    },
+    "verdict": { "$ref": "taxonomy/verdict-kind.schema.json" },
+    "ceiling": { "$ref": "taxonomy/verdict-ceiling.schema.json" },
+    "llm_proposed": {
+      "anyOf": [{ "$ref": "taxonomy/verdict-ceiling.schema.json" }, { "type": "null" }],
+      "description": "C7: الأدنى من تشغيلتي assess_match المستقلتين، معبَّراً عنه كسقف لا كحكم (النموذج لا يرفع حكماً أبداً)."
+    },
+    "g_quote_verified": { "type": ["boolean", "null"] },
+    "g_quote_method": {
+      "type": ["string", "null"],
+      "enum": ["exact", "normalized_exact", "fuzzy_located", null],
+      "description": "C5: fuzzy_located لا يبلغ Direct أبداً."
+    },
+    "g_required_level": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 3,
+      "description": "C4: من ref.predicate_specs لمحمول الادعاء؛ عمود ثابت لم يعد required_level=2 دائماً."
+    },
+    "g_max_evidence_level": { "type": ["integer", "null"], "minimum": 0, "maximum": 3 },
+    "g_entity_confidence": {
+      "anyOf": [{ "$ref": "taxonomy/entity-confidence.schema.json" }, { "type": "null" }]
+    },
+    "g_condition_satisfied": { "type": ["boolean", "null"] },
+    "g_exceptions_ruled_out": { "type": ["boolean", "null"] },
+    "g_runs_reproduced": { "type": ["integer", "null"], "minimum": 0 },
+    "g_purpose_bound": { "type": ["boolean", "null"] },
+    "g_purpose_attribution": { "type": ["integer", "null"], "minimum": 0, "maximum": 2 },
+    "g_verifiability": {
+      "anyOf": [{ "$ref": "taxonomy/verifiability-class.schema.json" }, { "type": "null" }]
+    },
+    "g_relation": {
+      "anyOf": [{ "$ref": "taxonomy/match-relation.schema.json" }, { "type": "null" }],
+      "description": "C7: يدخل i1_direct (يجب أن يكون CONTRADICTS) وpotential_gate."
+    },
+    "g_states_complete": { "type": ["boolean", "null"], "description": "C8." },
+    "g_min_state_runs": { "type": ["integer", "null"], "minimum": 0, "description": "C8." },
+    "g_disclosure_expected": { "type": ["boolean", "null"], "description": "C10." },
+    "g_cover_status": {
+      "type": ["string", "null"],
+      "enum": ["none", "vague", "explicit", null],
+      "description": "C10: missing_gate يشترط 'none'."
+    },
+    "unmet_conditions": {
+      "type": "array",
+      "items": { "$ref": "taxonomy/unmet-condition-codes.schema.json" },
+      "default": []
+    },
+    "limitations": {
+      "type": "array",
+      "items": { "$ref": "taxonomy/limitation-codes.schema.json" },
+      "minItems": 1,
+      "description": "I5: قائمة غير فارغة لكل حكم دون استثناء."
+    },
+    "ambiguity_basis": {
+      "type": "array",
+      "items": { "$ref": "taxonomy/ambiguity-basis-codes.schema.json" },
+      "default": [],
+      "description": "C9: غير فارغة وجوباً عند verdict='ambiguous_disclosure' (قيد DB)."
+    },
+    "gate_trace": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "أثر تنفيذ دالة البوابة النقية (jsonb حر، لإعادة التشغيل والتدقيق)."
+    },
+    "rules_version": { "type": "string" },
+    "created_at": { "type": "string", "format": "date-time" }
+  }
+}

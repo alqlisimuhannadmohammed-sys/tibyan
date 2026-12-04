@@ -1,0 +1,23 @@
+# gitleaks config — secrets scanner gate (CI job `secrets-scan`).
+# Default gitleaks ruleset already catches generic API keys/tokens; this
+# file only adds project-specific allowlisting so the scanner doesn't
+# false-positive on known-safe placeholder/example values, and narrows
+# scope away from vendored/reference material we don't control.
+
+title = "tibyan gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known-safe placeholders and non-secret example material"
+paths = [
+  '''\.env\.example$''',
+  '''references/.*''',
+  '''packages/schemas/src/generated/.*''',
+  '''package-lock\.json$''',
+  '''uv\.lock$''',
+]
+regexes = [
+  '''tibyan_dev_only_not_a_secret''',
+]

@@ -1,0 +1,98 @@
+# DEPLOY-OCI — the only publicly reachable entry point (ports 80/443).
+# Automatic HTTPS via Let's Encrypt for {$TIBYAN_HOSTNAME} (a DuckDNS
+# subdomain by default — doc/DEPLOY-OCI.md §1 explains why: DuckDNS IS on
+# the Public Suffix List, so its own Let's Encrypt rate-limit bucket is
+# per-subdomain and isolated from every other DuckDNS user; sslip.io/nip.io
+# are NOT on the PSL, so every user of those domains shares one global
+# 50-certs/week bucket — verified against the real publicsuffix.org list,
+# 2026-11-27).
+#
+# Same-origin routing: "/" -> the web container (static SPA build),
+# "/api", "/healthz", "/readyz" -> the api container directly (NOT through
+# web's own nginx) so SSE (the audit /stream endpoint) is never buffered.
+# agent_api (:8100) and postgres are not reachable from here at all — there
+# is no route to them anywhere below, and they are on the same Docker
+# `internal` network Caddy itself does not expose externally.
+
+{
+	email admin@{$TIBYAN_HOSTNAME}
+	servers {
+		timeouts {
+			read_body   30s
+			read_header 10s
+			# Long write/idle timeout: the audit /stream endpoint is a real
+			# long-lived SSE connection, not a quick request/response.
+			write       0
+			idle        5m
+		}
+	}
+}
+
+{$TIBYAN_HOSTNAME} {
+	encode gzip
+
+	# ---- security headers (every response) ----
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options    "nosniff"
+		X-Frame-Options           "DENY"
+		Referrer-Policy           "strict-origin-when-cross-origin"
+		Permissions-Policy        "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		-Server
+	}
+
+	# ---- request size limit (applies to every handler below it) ----
+	request_body {
+		max_size 2MB
+	}
+
+	# ---- edge rate limiting (defense-in-depth; the app's own
+	#      TIBYAN_RATE_LIMIT_MAX_REQUESTS/_WINDOW_SECONDS, verified real
+	#      and already active — doc/DEPLOY-OCI.md §2 — is the primary
+	#      enforcement; this stops abusive traffic before it even reaches
+	#      `api`). ----
+	rate_limit {
+		zone create_audit {
+			match {
+				method POST
+				path   /api/v1/audits
+			}
+			key    {remote_host}
+			events 20
+			window 1m
+		}
+		zone api_general {
+			match {
+				path /api/*
+			}
+			key    {remote_host}
+			events 120
+			window 1m
+		}
+	}
+
+	# ---- SSE-safe /api routing: no response buffering, long timeouts ----
+	@api path /api/* /healthz /readyz
+	handle @api {
+		reverse_proxy api:8000 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	# ---- everything else: the static SPA build ----
+	handle {
+		reverse_proxy web:8080 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 10MB
+			roll_keep 5
+		}
+	}
+}

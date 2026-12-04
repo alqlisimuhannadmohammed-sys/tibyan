@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/data-categories.schema.json",
+  "title": "DataCategory",
+  "description": "فئات البيانات المرصودة أو المدّعاة (I17: قاموس مغلق، النموذج لا يخترع كوداً). ملاحظة هندسية: جلسات الفحص لا تسجّل دخولاً ولا ترسل نماذج، فيمتنع رصد CON.CONTACT/ACC.PROFILE/FIN.PAYMENT/SEN.SPECIAL/UGC.CONTENT فعلياً (تبقى في القاموس للادعاءات النصية فقط). (المصدر: Analysis/Detailed Analysis 2.txt §3.3.1. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='data_category'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "ID.COOKIE",
+    "ID.DEVICE_AD",
+    "ID.FINGERPRINT",
+    "ID.NETWORK",
+    "DEV.TECH",
+    "ACT.BROWSING",
+    "LOC.APPROX",
+    "LOC.PRECISE",
+    "CON.CONTACT",
+    "ACC.PROFILE",
+    "FIN.PAYMENT",
+    "SEN.SPECIAL",
+    "INF.PROFILE",
+    "UGC.CONTENT",
+    "OTHER"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "data_category",
+    "backing": "ref.taxonomy_terms (kind='data_category')",
+    "terms": [
+      {
+        "code": "ID.COOKIE",
+        "label_ar": "معرّف كوكي دائم",
+        "label_en": "Persistent cookie identifier"
+      },
+      {
+        "code": "ID.DEVICE_AD",
+        "label_ar": "معرّف إعلاني/جهاز",
+        "label_en": "Advertising/device identifier"
+      },
+      {
+        "code": "ID.FINGERPRINT",
+        "label_ar": "بصمة المتصفح/الجهاز",
+        "label_en": "Browser/device fingerprint"
+      },
+      {
+        "code": "ID.NETWORK",
+        "label_ar": "عنوان IP",
+        "label_en": "IP address"
+      },
+      {
+        "code": "DEV.TECH",
+        "label_ar": "خصائص تقنية",
+        "label_en": "Technical device properties"
+      },
+      {
+        "code": "ACT.BROWSING",
+        "label_ar": "نشاط التصفح",
+        "label_en": "Browsing activity"
+      },
+      {
+        "code": "LOC.APPROX",
+        "label_ar": "موقع تقريبي",
+        "label_en": "Approximate location"
+      },
+      {
+        "code": "LOC.PRECISE",
+        "label_ar": "موقع دقيق",
+        "label_en": "Precise location"
+      },
+      {
+        "code": "CON.CONTACT",
+        "label_ar": "بيانات اتصال",
+        "label_en": "Contact data"
+      },
+      {
+        "code": "ACC.PROFILE",
+        "label_ar": "بيانات حساب/ملف",
+        "label_en": "Account/profile data"
+      },
+      {
+        "code": "FIN.PAYMENT",
+        "label_ar": "بيانات مالية/دفع",
+        "label_en": "Financial/payment data"
+      },
+      {
+        "code": "SEN.SPECIAL",
+        "label_ar": "بيانات حساسة",
+        "label_en": "Special-category (sensitive) data"
+      },
+      {
+        "code": "INF.PROFILE",
+        "label_ar": "استنتاجات/ملفات تعريف سلوكية",
+        "label_en": "Inferred behavioral profile"
+      },
+      {
+        "code": "UGC.CONTENT",
+        "label_ar": "محتوى المستخدم",
+        "label_en": "User-generated content"
+      },
+      {
+        "code": "OTHER",
+        "label_ar": "غير ذلك",
+        "label_en": "Other"
+      }
+    ]
+  }
+}

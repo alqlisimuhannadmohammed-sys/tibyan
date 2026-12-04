@@ -1,0 +1,7 @@
+{
+  "_comment": "AC-8.1 / Analysis 6 §8.4's own CI gate: 'بوابة CI: مقارنة manifest.json بنسخة معتمدة، وأي تغيير في الأذونات يفشل البناء ما لم يرافقه سجل قرار.' This file is that approved snapshot — src/__tests__/manifest.gate.test.ts fails the build the moment manifest.json's permissions/host_permissions diverge from it, forcing a conscious doc/DECISIONS.md entry (and an update to THIS file) for any future widening.",
+  "permissions": ["activeTab", "scripting", "storage", "sidePanel"],
+  "optional_permissions": [],
+  "optional_host_permissions": [],
+  "host_permissions": []
+}

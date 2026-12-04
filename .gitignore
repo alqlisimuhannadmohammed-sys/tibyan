@@ -1,0 +1,107 @@
+# Secrets — never commit
+.env
+.env.local
+apps/web/.env.local
+tools.txt.txt
+tools.txt
+*.key
+*.pem
+
+# Public-release scope (owner decision): tests and test artifacts excluded
+# from the public GitHub mirror only -- this .gitignore applies repo-wide,
+# so these files simply stop being tracked; they remain on disk locally.
+**/tests/
+**/__tests__/
+**/test_*.py
+**/*_test.py
+**/*.test.ts
+**/*.test.tsx
+**/*.test.js
+**/*.spec.ts
+**/*.spec.tsx
+**/*.spec.js
+**/pytest_cache/
+**/.pytest_cache/
+**/coverage/
+**/.coverage
+**/htmlcov/
+**/junit*.xml
+**/test-results/
+**/test-output/
+# DEPLOY-1 — local docker-compose secret injection file (deploy/
+# docker-compose.prod.yml's --env-file); same secret values as .env.local,
+# never committed, same as the files above.
+.env.deploy
+deploy/.env.deploy
+
+# scripts/start-local.sh runtime artifacts (PIDs, logs) — local-run only
+.local-run/
+
+# Claude Code's own per-session state (worktrees, local settings) — never
+# project source, never committed (B30 §0c).
+.claude/
+
+# Reference material: large, license-mixed, read-only inspiration material.
+# Never imported at runtime; kept out of version control per CLAUDE.md / doc/licenses.md.
+# Anchored to root only (leading slash) — must NOT also match doc/references/,
+# which holds our own license-review notes and is meant to be committed.
+/references/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.playwright-browsers/
+.pytest_cache/
+.pytest-basetemp/
+.pytest-tmp/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+uv.lock.tmp
+
+# Node
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# CI/tooling scratch output (not source-controlled artifacts)
+jscpd-report/
+.jscpd-report/
+.import_linter_cache/
+
+# Env / OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+# Docker local volumes bind-mounted for dev (none yet; placeholder for B3+)
+*.pgdata/
+
+# Data / artifacts (populated once apps/scanner and apps/api exist)
+data/legal/staging/
+data/registry/*.db
+*.har
+*.log
+
+# DEPLOY-OCI-2 — deploy/oci/package.sh's build output (reproducible from
+# tracked files + git history alone; a build artifact, not source).
+/tibyan-oci.tar.gz
+/tibyan-oci.tar.gz.sha256
+deploy/stable/logs/
+
+# TypeScript incremental build cache — a local build artifact, not source.
+apps/web/tsconfig.tsbuildinfo
+
+# This Claude Code session's own output scratch folder — never project
+# source, never committed (same reasoning as .claude/ above).
+/Claude outputs/

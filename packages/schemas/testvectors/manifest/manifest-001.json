@@ -1,0 +1,66 @@
+{
+  "product_version": "tibyan-0.1.0",
+  "engine_versions": [
+    {
+      "name": "E1-policy-understanding",
+      "version": "0.1.0"
+    },
+    {
+      "name": "E2-behavior-observer",
+      "version": "0.1.0"
+    },
+    {
+      "name": "E6-qarina-gates",
+      "version": "0.1.0"
+    }
+  ],
+  "taxonomy_version": "1.2",
+  "ruleset_version": "gates-1.0",
+  "prompt_set_version": "pol-ext-1.0",
+  "prompt_hashes": [
+    {
+      "prompt_name": "pol-ext-1.0",
+      "sha256": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+    }
+  ],
+  "provider_profile": {
+    "provider": "fake",
+    "model": "fake-provider-v0"
+  },
+  "chromium_version": "120.0.6099.0",
+  "agent_version": "scanner-0.1.0",
+  "scan_profile": {
+    "profile_id": "sa_visitor_v1",
+    "locale": "ar-SA",
+    "accept_language": "ar-SA,ar;q=0.9,en;q=0.8",
+    "timezone": "Asia/Riyadh",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    },
+    "device": "desktop",
+    "ua_policy": "stock_chromium_minus_headless_token",
+    "headers_extra": [],
+    "geolocation": null,
+    "permissions": [],
+    "network": "egress_guard_transparent"
+  },
+  "zero_window_and_decision_params": {
+    "max_window_ms": 8000,
+    "cooldown_ms": 1500
+  },
+  "vantage": {
+    "country": "SA",
+    "asn": 25019,
+    "is_datacenter": true
+  },
+  "target_authorization": {
+    "authorization_ack_id": "ack-001",
+    "origin": "https://example.lab"
+  },
+  "evidence_seal_hash": "abababababababababababababababababababababababababababababababab",
+  "legal_refs_used": [],
+  "entity_registry_version": "2026.11.0",
+  "geoip_db_version": "2026.11.0",
+  "public_suffix_list_version": "2026.11.0"
+}

@@ -1,0 +1,151 @@
+# DEPLOY-1 — production-shaped multi-service stack (real Postgres + real
+# API + real worker + real agent_api + real scanner w/ real sandboxed
+# Chromium + real web build), one public entry point (the `web` service's
+# nginx, :8080) reverse-proxying /api same-origin. See doc/DEPLOY.md for
+# the platform decision this was actually built for (HF Spaces Docker SDK
+# was verified-blocked for this account; this compose file is the
+# concrete, host-agnostic artifact meant to run unchanged on Oracle/Render/
+# Koyeb or any other Docker host once credentials for one of those are
+# available) and for how it was validated locally with real Docker.
+#
+# Secrets: NEVER hard-coded here — every secret-shaped value is read from
+# the environment this file is invoked with (`docker compose --env-file
+# .env.deploy -f deploy/docker-compose.prod.yml up`), which on a real
+# platform becomes that platform's own secret store (HF Space secrets /
+# Render env vars / Oracle instance env), never a file committed to git.
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tibyan
+      POSTGRES_PASSWORD: ${TIBYAN_DB_PASSWORD:?set TIBYAN_DB_PASSWORD}
+      POSTGRES_DB: tibyan
+    volumes:
+      - tibyan_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tibyan -d tibyan"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      ROLE: migrate
+      PGHOST: postgres
+      PGPORT: "5432"
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      DATABASE_SYNC_URL: postgresql+psycopg://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      TIBYAN_MIGRATE_DATABASE_URL: postgresql+psycopg://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ROLE: api
+      PGHOST: postgres
+      PGPORT: "5432"
+      TIBYAN_ENV: production
+      TIBYAN_API_PORT: "8000"
+      TIBYAN_SECRET_KEY: ${TIBYAN_SECRET_KEY:?set TIBYAN_SECRET_KEY}
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      TIBYAN_RATE_LIMIT_MAX_REQUESTS: ${TIBYAN_RATE_LIMIT_MAX_REQUESTS:-20}
+      TIBYAN_RATE_LIMIT_WINDOW_SECONDS: ${TIBYAN_RATE_LIMIT_WINDOW_SECONDS:-60}
+      AI_PROVIDER_PRIMARY: groq
+      AI_PROVIDER_FALLBACK_1: ${AI_PROVIDER_FALLBACK_1:-xai}
+      AI_PROVIDER_FALLBACK_2: ${AI_PROVIDER_FALLBACK_2:-gemini}
+      GROQ_API_KEY: ${GROQ_API_KEY:?set GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      GROK_MODEL_DEFAULT: ${GROK_MODEL_DEFAULT:-grok-4.5}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      TIBYAN_LLM_GATE_ENABLED: ${TIBYAN_LLM_GATE_ENABLED:-1}
+      TIBYAN_LLM_EXTRACTION_ENABLED: ${TIBYAN_LLM_EXTRACTION_ENABLED:-1}
+      TIBYAN_LAB_MODE_ENABLED: "1"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ROLE: worker
+      PGHOST: postgres
+      PGPORT: "5432"
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      GROQ_API_KEY: ${GROQ_API_KEY:?set GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      AI_PROVIDER_PRIMARY: groq
+      AI_PROVIDER_FALLBACK_1: ${AI_PROVIDER_FALLBACK_1:-xai}
+      AI_PROVIDER_FALLBACK_2: ${AI_PROVIDER_FALLBACK_2:-gemini}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      GROK_MODEL_DEFAULT: ${GROK_MODEL_DEFAULT:-grok-4.5}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TIBYAN_LLM_GATE_ENABLED: ${TIBYAN_LLM_GATE_ENABLED:-1}
+      TIBYAN_LLM_EXTRACTION_ENABLED: ${TIBYAN_LLM_EXTRACTION_ENABLED:-1}
+      TIBYAN_LAB_MODE_ENABLED: "1"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  agent_api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ROLE: agent_api
+      PGHOST: postgres
+      PGPORT: "5432"
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      TIBYAN_AGENT_API_HOST: 0.0.0.0
+      TIBYAN_AGENT_API_PORT: "8100"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  scanner:
+    build:
+      context: ..
+      dockerfile: apps/scanner/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      TIBYAN_AGENT_API_BASE_URL: http://agent_api:8100
+      TIBYAN_NODE_KEY_FILE: /home/tibyan/.tibyan/scanner-node.key
+      TIBYAN_NODE_NAME: ${TIBYAN_NODE_NAME:-deploy-1-node-01}
+      TIBYAN_LAB_HTTP_HOST: 127.0.0.1
+      TIBYAN_LAB_HTTP_PORT: "8700"
+      TIBYAN_LAB_MODE_ENABLED: "1"
+      TIBYAN_SCANNER_POOLS: sa
+    volumes:
+      - tibyan_scanner_node_key:/home/tibyan/.tibyan
+    depends_on:
+      - agent_api
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${TIBYAN_PUBLIC_PORT:-8080}:8080"
+    depends_on:
+      - api
+
+volumes:
+  tibyan_postgres_data:
+  tibyan_scanner_node_key:

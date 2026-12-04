@@ -1,0 +1,120 @@
+{
+  "job_id": "job-001",
+  "audit_id": "au-001",
+  "node_id": "node-sa-1",
+  "agent_version": "scanner-0.1.0",
+  "chromium_version": "120.0.6099.0",
+  "scan_profile_id": "sa_visitor_v1",
+  "capture_kind": "static_fetch",
+  "documents": [
+    {
+      "document_id": "d-02",
+      "kind": "privacy_policy",
+      "source": "auto_discovered",
+      "url": "https://example.lab/privacy",
+      "final_url": "https://example.lab/privacy",
+      "fetched_at": "2026-11-18T09:00:00Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "lang": "ar",
+      "extraction_method": "readability+manual_selector",
+      "text_original": "نحن نحترم خصوصيتكم. لا نشارك بياناتك مع أطراف ثالثة دون موافقتك.",
+      "sha256_text": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "detail": {
+        "discovery_method": "footer_link"
+      }
+    }
+  ],
+  "sessions": [
+    {
+      "session_id": "s-baseline-1",
+      "job_id": "job-001",
+      "flow": "baseline",
+      "repetition_no": 1,
+      "profile_id": "sa_visitor_v1",
+      "browser_version": "120.0.6099.0",
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0.0.0 Safari/537.36",
+      "started_at": "2026-11-18T09:01:00Z",
+      "ended_at": "2026-11-18T09:02:00Z",
+      "status": "captured",
+      "failure_code": null,
+      "banner_outcome": "BANNER_FOUND_REJECT_OK",
+      "banner_info": {
+        "decision_verified": true
+      },
+      "zero_window_start_ms": 0,
+      "zero_window_end_ms": 8000,
+      "input_actions_in_zero_window": 0,
+      "egress_country": "SA",
+      "egress_asn": 25019
+    }
+  ],
+  "events": [
+    {
+      "session_id": "s-baseline-1",
+      "seq": 143,
+      "t_ms": 1840,
+      "consent_state": "before",
+      "in_zero_window": true,
+      "trigger_kind": "script",
+      "interaction_level": "none",
+      "type": "REQUEST",
+      "method": "GET",
+      "resource_type": "image",
+      "url_scheme": "https",
+      "target_host": "stats.example-ads.lab",
+      "target_etld1": "example-ads.lab",
+      "path_redacted": "/collect?id={id}",
+      "query_param_names": ["id", "sr"],
+      "remote_ip": "203.0.113.10",
+      "cname_chain": null,
+      "initiator_chain": [
+        { "kind": "script", "url": "https://example.lab/tag.js", "frame_etld1": "example.lab" },
+        { "kind": "script", "url": "https://example.lab/gtm.js", "frame_etld1": "example.lab" },
+        { "kind": "parser", "url": null, "frame_etld1": "example.lab" }
+      ],
+      "payload_status": "readable",
+      "body_field_names": [],
+      "client_blocked": false,
+      "detail": {}
+    }
+  ],
+  "value_observations": [
+    {
+      "session_id": "s-baseline-1",
+      "source_kind": "request_query",
+      "event_ref": "s-baseline-1#143",
+      "snapshot_label": null,
+      "seq": 0,
+      "name": "id",
+      "scope_host": "stats.example-ads.lab",
+      "value_fingerprint": "ab12cd34ef560000",
+      "value_len": 22,
+      "entropy_bits": 3.9,
+      "charset_class": "alnum",
+      "attrs": {}
+    }
+  ],
+  "input_actions": [
+    {
+      "session_id": "s-reject-1",
+      "seq": 0,
+      "t_ms": 8200,
+      "kind": "click",
+      "target_desc": "button[data-role=reject-all]"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifact_id": "art-001",
+      "session_id": "s-baseline-1",
+      "kind": "har_redacted",
+      "sha256": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+      "size_bytes": 48213,
+      "media_type": "application/json"
+    }
+  ],
+  "bundle_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "signature": "base64-ed25519-signature-placeholder",
+  "key_id": "node-sa-1-key-1"
+}

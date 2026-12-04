@@ -1,0 +1,29 @@
+[project]
+name = "tibyan-renderer"
+version = "0.1.0"
+description = "توليد PDF عبر Chromium (page.pdf) — لا دور قاعدة بيانات إطلاقاً؛ بروتوكول /agent/v1 فقط."
+requires-python = ">=3.12"
+dependencies = [
+    "fpdf2>=2.9.0",
+    "jinja2>=3.1.0",
+    "playwright>=1.49.0,<1.50.0",
+    "tibyan-common",
+    # B32b: real Arabic text shaping -- fpdf2's own HarfBuzz integration
+    # (`set_text_shaping`) is optional and needs this installed explicitly;
+    # it is not one of fpdf2's own hard dependencies. (arabic-reshaper +
+    # python-bidi, the older "pre-shape into presentation forms + reverse
+    # into visual order" approach, was prototyped and rejected -- see
+    # tibyan_renderer/render.py's own module docstring -- so neither is a
+    # real dependency here.)
+    "uharfbuzz>=0.40.0",
+]
+
+[tool.uv.sources]
+tibyan-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tibyan_renderer"]

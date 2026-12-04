@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/recipient-types.schema.json",
+  "title": "RecipientType",
+  "description": "أنواع الجهات المستقبِلة المذكورة في الادعاء. (المصدر: Analysis/Detailed Analysis 2.txt §3.3.4. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='recipient_type'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "FIRST_PARTY",
+    "AFFILIATE",
+    "PROCESSOR",
+    "ADVERTISING_PARTNER",
+    "ANALYTICS_PROVIDER",
+    "SOCIAL_PLATFORM",
+    "PAYMENT_PROVIDER",
+    "GOVERNMENT_AUTHORITY",
+    "BUSINESS_SUCCESSOR",
+    "THIRD_PARTY_GENERIC",
+    "PARTNER_UNSPECIFIED"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "recipient_type",
+    "backing": "ref.taxonomy_terms (kind='recipient_type')",
+    "terms": [
+      {
+        "code": "FIRST_PARTY",
+        "label_ar": "الطرف الأول",
+        "label_en": "First party"
+      },
+      {
+        "code": "AFFILIATE",
+        "label_ar": "الشركات التابعة",
+        "label_en": "Affiliate"
+      },
+      {
+        "code": "PROCESSOR",
+        "label_ar": "مزوّد خدمة (معالج)",
+        "label_en": "Service provider (processor)"
+      },
+      {
+        "code": "ADVERTISING_PARTNER",
+        "label_ar": "شريك إعلاني",
+        "label_en": "Advertising partner"
+      },
+      {
+        "code": "ANALYTICS_PROVIDER",
+        "label_ar": "مزوّد تحليلات",
+        "label_en": "Analytics provider"
+      },
+      {
+        "code": "SOCIAL_PLATFORM",
+        "label_ar": "منصة تواصل اجتماعي",
+        "label_en": "Social platform"
+      },
+      {
+        "code": "PAYMENT_PROVIDER",
+        "label_ar": "مزوّد دفع",
+        "label_en": "Payment provider"
+      },
+      {
+        "code": "GOVERNMENT_AUTHORITY",
+        "label_ar": "جهة حكومية",
+        "label_en": "Government authority"
+      },
+      {
+        "code": "BUSINESS_SUCCESSOR",
+        "label_ar": "خلف تجاري (عند بيع/دمج الأعمال)",
+        "label_en": "Business successor"
+      },
+      {
+        "code": "THIRD_PARTY_GENERIC",
+        "label_ar": "أطراف ثالثة (عام)",
+        "label_en": "Generic third party"
+      },
+      {
+        "code": "PARTNER_UNSPECIFIED",
+        "label_ar": "شركاؤنا (غير محدد)",
+        "label_en": "Unspecified partner"
+      }
+    ]
+  }
+}

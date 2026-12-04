@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/testable-predicates.schema.json",
+  "title": "TestablePredicateId",
+  "description": "قاموس المحمولات القابلة للاختبار؛ النموذج يختار منها ولا يؤلّف محمولاً. (المصدر: Analysis/Detailed Analysis 2.txt §3.4.3. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='predicate'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "P.NO_CONN_BEFORE_CONSENT",
+    "P.NO_ID_TO_RECIPIENT",
+    "P.NO_ID_AFTER_REJECT",
+    "P.RECIPIENT_DISCLOSED",
+    "P.COOKIE_CATEGORY_DISCLOSED",
+    "P.STOPS_AFTER_WITHDRAW",
+    "P.NO_CROSS_SITE_ID",
+    "P.NO_FINGERPRINTING",
+    "P.CONSENT_HONORED",
+    "P.NONE_TESTABLE"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "predicate",
+    "backing": "ref.taxonomy_terms (kind='predicate')",
+    "terms": [
+      {
+        "code": "P.NO_CONN_BEFORE_CONSENT",
+        "label_ar": "لا اتصال بجهات من نوع محدد قبل الموافقة",
+        "label_en": "No connection to given recipient types before consent"
+      },
+      {
+        "code": "P.NO_ID_TO_RECIPIENT",
+        "label_ar": "لا معرّف يُرسل لهذه الجهات في هذه الحالات",
+        "label_en": "No identifier sent to these recipients in these states"
+      },
+      {
+        "code": "P.NO_ID_AFTER_REJECT",
+        "label_ar": "لا معرّف بعد الرفض",
+        "label_en": "No identifier after rejection"
+      },
+      {
+        "code": "P.RECIPIENT_DISCLOSED",
+        "label_ar": "الجهة المرصودة مغطاة بالإفصاح (اسماً أو نوعاً)",
+        "label_en": "Observed recipient is covered by disclosure (named or by type)"
+      },
+      {
+        "code": "P.COOKIE_CATEGORY_DISCLOSED",
+        "label_ar": "فئة الكوكي المرصود مذكورة في السياسة",
+        "label_en": "Observed cookie category is disclosed in the policy"
+      },
+      {
+        "code": "P.STOPS_AFTER_WITHDRAW",
+        "label_ar": "تتوقف الأحداث بعد سحب الموافقة",
+        "label_en": "Events stop after consent withdrawal"
+      },
+      {
+        "code": "P.NO_CROSS_SITE_ID",
+        "label_ar": "لا مزامنة معرّفات بين النطاقات",
+        "label_en": "No identifier sync across domains"
+      },
+      {
+        "code": "P.NO_FINGERPRINTING",
+        "label_ar": "لا استدعاءات بصمة",
+        "label_en": "No fingerprinting calls"
+      },
+      {
+        "code": "P.CONSENT_HONORED",
+        "label_ar": "سلوك النظام يتوافق مع اختيار الموافقة الجزئية",
+        "label_en": "System behavior honors partial consent choice"
+      },
+      {
+        "code": "P.NONE_TESTABLE",
+        "label_ar": "لا محمول يناسب (فئة C/D)",
+        "label_en": "No applicable predicate (class C/D)"
+      }
+    ]
+  }
+}

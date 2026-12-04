@@ -1,0 +1,33 @@
+{
+  "name": "@tibyan/extension",
+  "private": true,
+  "version": "0.2.0",
+  "description": "تبيان — الإضافة \"عدسة تبيان\" (Tibyan Lens، MV3 + TS + React + Vite). B11: EXT-01/EXT-02/EXT-03 (R1).",
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node scripts/copy-manifest.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tibyan/schemas": "*",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.0",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.1",
+    "@types/chrome": "0.0.287",
+    "@types/jest-axe": "3.5.9",
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "@vitejs/plugin-react": "4.3.4",
+    "axe-core": "4.10.2",
+    "jest-axe": "9.0.0",
+    "jsdom": "25.0.1",
+    "vite": "6.0.7",
+    "vitest": "2.1.8"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/source-kind.schema.json",
+  "title": "SourceKind",
+  "description": "مصدر القيمة المرصودة (كوكي/تخزين/معامل طلب/رأس/جسم). (المصدر: Analysis/Detailed Analysis 3.txt §4.5.4. الإنفاذ في قاعدة البيانات: check_constraint (evid.value_observations.source_kind CHECK IN (...)). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "request_query",
+    "request_header",
+    "request_body",
+    "response_set_cookie",
+    "cookie_jar",
+    "local_storage",
+    "session_storage"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "check_constraint (evid.value_observations.source_kind CHECK IN (...))",
+    "terms": [
+      {
+        "code": "request_query",
+        "label_ar": "معامل استعلام في الطلب",
+        "label_en": "Request query parameter"
+      },
+      {
+        "code": "request_header",
+        "label_ar": "رأس طلب",
+        "label_en": "Request header"
+      },
+      {
+        "code": "request_body",
+        "label_ar": "حقل جسم الطلب",
+        "label_en": "Request body field"
+      },
+      {
+        "code": "response_set_cookie",
+        "label_ar": "رأس Set-Cookie في الاستجابة",
+        "label_en": "Response Set-Cookie header"
+      },
+      {
+        "code": "cookie_jar",
+        "label_ar": "لقطة وعاء الكوكيز",
+        "label_en": "Cookie jar snapshot"
+      },
+      {
+        "code": "local_storage",
+        "label_ar": "التخزين المحلي",
+        "label_en": "Local storage"
+      },
+      {
+        "code": "session_storage",
+        "label_ar": "تخزين الجلسة",
+        "label_en": "Session storage"
+      }
+    ]
+  }
+}

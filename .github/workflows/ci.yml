@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+jobs:
+  python-lint:
+    name: ruff (lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - run: uv sync --all-packages
+      - run: uv run ruff check .
+
+  python-typecheck:
+    name: mypy --strict (domain) + project
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - run: uv sync --all-packages
+      - run: uv run mypy
+
+  import-linter:
+    name: import-linter (layering rules)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - run: uv sync --all-packages
+      - run: uv run lint-imports
+
+  python-tests:
+    name: pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - run: uv sync --all-packages
+      - run: uv run pytest -q
+
+  schemas-fresh:
+    name: packages/schemas generated files are not stale
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - run: uv sync --all-packages
+      - run: uv run python packages/schemas/codegen/generate.py --check
+
+  banned-phrases:
+    name: banned phrases scan (I12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Gate-proof: the scanner must fail on the deliberately-violating
+      # fixture and pass on the clean one, every CI run — not just at
+      # authoring time.
+      - name: prove the gate fires on a violation
+        run: |
+          set +e
+          python tools/check_banned_phrases.py tools/fixtures/banned_phrases/violating.txt
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "::error::banned-phrases scanner failed to detect its own violating fixture"
+            exit 1
+          fi
+      - name: prove the gate passes on clean text
+        run: python tools/check_banned_phrases.py tools/fixtures/banned_phrases/clean.txt
+      - name: scan real template sources (none yet — real templates land in B2)
+        run: python tools/check_banned_phrases.py doc/spec/banned-phrases.md
+
+  node-typecheck:
+    name: tsc --noEmit (web, extension, schemas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run typecheck
+
+  node-lint:
+    name: eslint + prettier --check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run lint
+      - run: npm run format:check
+
+  node-tests:
+    name: vitest (web, extension)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm test
+
+  duplication:
+    name: jscpd (duplication scanner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npx jscpd --config .jscpd.json
+
+  secrets-scan:
+    name: gitleaks (secrets scanner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_CONFIG: .gitleaks.toml

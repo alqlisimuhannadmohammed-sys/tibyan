@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "عدسة تبيان",
+  "short_name": "عدسة تبيان",
+  "version": "0.2.0",
+  "description": "تكتشف سياسة الخصوصية ولافتة الموافقة في الصفحة، وتبدأ فحصاً كاملاً في تبيان بموافقتك الصريحة.",
+  "permissions": ["activeTab", "scripting", "storage", "sidePanel"],
+  "optional_permissions": [],
+  "optional_host_permissions": [],
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": { "default_title": "عدسة تبيان" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
+}

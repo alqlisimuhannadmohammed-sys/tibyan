@@ -1,0 +1,35 @@
+-- 0014_legal_refs_pending_review.sql — B16 follow-up (this session): adds a
+-- *second*, deliberately weaker verification state to `ref.legal_refs`,
+-- alongside the existing structural guarantee from 0001_ref.sql
+-- (`verified_by`/`verified_at NOT NULL`, documented in
+-- `tibyan.domain.regulatory`/`tibyan.adapters.db.regulatory_seed` as "a row
+-- simply cannot exist in that table unless a human has already verified
+-- it").
+--
+-- That guarantee was designed around one verification path: a human types
+-- their own name into `verified_by`. This session introduces a second,
+-- machine-assisted path (an AI model fetching a real official source over
+-- HTTP and extracting its literal text — never recalling text from
+-- training-memory, I3) whose `verified_by` value is an honest literal
+-- marker (`'AI-extracted from official source — pending owner review'`),
+-- not a human name. That satisfies the column's NOT NULL constraint
+-- without satisfying the guarantee the constraint was written to express.
+-- `pending_owner_review` closes that gap: every row defaults to `true`
+-- (cautious-by-default — a brand new row is never assumed reviewed), and
+-- `tibyan.domain.regulatory.resolve_regulatory_relevance`/`rows_to_persist`
+-- (this session's change, same file) now treat any `pending_owner_review =
+-- true` row identically to a topic having **zero** documented references —
+-- it cannot be displayed as a citation, and it cannot be persisted into
+-- `core.verdict_legal_refs`, until a human owner reviews the row and flips
+-- this column to `false`. See `doc/DECISIONS.md#D-ENG-B16-5` and
+-- `doc/phases/B16-report.md` (appended, this session) for the full context.
+--
+-- Not covered by `ops.forbid_mutation` (0004_functions_triggers.sql's table
+-- list does not include `ref.legal_refs`) — an owner must be able to flip
+-- this column from `true` to `false` (and, on second thought, back) without
+-- the append-only machinery built for `evid.*`/`core.verdicts`-adjacent
+-- tables getting in the way; `ref.legal_refs` is reference/catalog data,
+-- not sealed evidence.
+
+ALTER TABLE ref.legal_refs
+  ADD COLUMN pending_owner_review boolean NOT NULL DEFAULT true;

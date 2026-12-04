@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>تبيان</title>
+<style>
+  :root {
+    --bg: #f7f8fb;
+    --fg: #15181f;
+    --muted: #5b6270;
+    --card: #ffffff;
+    --border: #e3e6ec;
+    --accent: #1d4ed8;
+    --accent-ink: #ffffff;
+    --status-bg: #fff8e6;
+    --status-border: #f2d98a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11131a;
+      --fg: #eef0f4;
+      --muted: #a2a9b8;
+      --card: #181b24;
+      --border: #2a2e3a;
+      --accent: #5b8cff;
+      --accent-ink: #0b1020;
+      --status-bg: #2a2410;
+      --status-border: #5a4a1a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11131a;
+    --fg: #eef0f4;
+    --muted: #a2a9b8;
+    --card: #181b24;
+    --border: #2a2e3a;
+    --accent: #5b8cff;
+    --accent-ink: #0b1020;
+    --status-bg: #2a2410;
+    --status-border: #5a4a1a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    line-height: 1.7;
+  }
+  main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 32px 16px 64px;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 6px; }
+  h2 { font-size: 1.3rem; margin: 40px 0 12px; }
+  .tagline { color: var(--muted); margin: 0 0 28px; font-size: 1.05rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .status {
+    background: var(--status-bg);
+    border: 1px solid var(--status-border);
+    border-radius: 12px;
+    padding: 16px 20px;
+  }
+  .cta {
+    display: inline-block;
+    background: var(--accent);
+    color: var(--accent-ink);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-size: 1.05rem;
+  }
+  .cta-row { margin: 18px 0 8px; }
+  .links a { color: var(--accent); }
+  ul { padding-inline-start: 1.3em; }
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  figure { margin: 0; }
+  figure img {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  figcaption {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 6px;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 48px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  code { direction: ltr; unicode-bidi: embed; }
+</style>
+</head>
+<body>
+<main>
+  <h1>تبيان</h1>
+  <p class="tagline">ما يقولونه… مقابل ما يفعلونه.</p>
+
+  <div class="card">
+    <p>
+      تبيان أداة تدقيق تتحقق بالأدلة من اتساق ما تقوله سياسة الخصوصية مع
+      السلوك التقني المرصود فعلياً على الموقع.
+    </p>
+    <p>
+      تصدر نتائجه كأحد ستة أحكام وصفية مستقلة (تناقض مباشر، عدم اتساق
+      محتمل، إفصاح غائب، إفصاح غامض، متسق مع الأدلة المرصودة، أدلة غير
+      كافية) — لا درجة ولا تقييم رقمي في أي مكان.
+    </p>
+    <p>
+      كل حكم مبني على أدلة فعلية مرصودة ضمن جلسة فحص حقيقية، لا تخمين ولا
+      رأي قانوني.
+    </p>
+  </div>
+
+  <div class="status">
+    <strong>ملاحظة صادقة عن حالة التشغيل:</strong>
+    البيئة الحية تعمل على جهاز المالك ضمن مهمة مجدولة في نظام التشغيل، وقد
+    لا تكون متاحة في كل وقت؛ نتائج تشغيلات حقيقية مسجَّلة أدناه بغض النظر
+    عن حالة التوفر الحالية.
+  </div>
+
+  <div class="cta-row">
+    <a class="cta" href="https://matted-remember-crushable.ngrok-free.dev" target="_blank" rel="noreferrer">
+      جرّب البيئة الحية الآن
+    </a>
+  </div>
+  <p class="links">
+    <a href="https://www.loom.com/share/6c6b781ea3ea498d9935f1179874aa9d" target="_blank" rel="noreferrer">
+      فيديو عرض قصير (Loom)
+    </a>
+  </p>
+
+  <h2>كيف تجرّبه</h2>
+  <div class="card">
+    <ol>
+      <li>
+        اضغط «جرّب البيئة الحية الآن» أعلاه. عند أول زيارة قد يعرض ngrok
+        صفحة تحذيرية واحدة («Visit Site») — اضغط متابعة مرة واحدة فقط ثم
+        ستصل للواجهة مباشرة.
+      </li>
+      <li>
+        في شاشة «بدء تدقيق جديد»، اضغط أحد أزرار «جرّب:» الثلاثة
+        (<code>google.com</code> · <code>un.org</code> ·
+        <code>moh.gov.sa</code>) أو <strong>اكتب أي موقع عام حقيقي
+        بنفسك</strong> (أي موقع له سياسة خصوصية حقيقية). هذه النسخة تعمل
+        في وضع الأهداف العامة المفتوح: أي موقع عام حقيقي مقبول، وفحوصات
+        حماية SSRF (رفض العناوين الخاصة/المحلية) تبقى فعّالة دائماً.
+      </li>
+      <li>
+        ضع علامة الإقرار بنفسك واضغط «ابدأ الفحص». الفحص الذي يعمل بعدها
+        حقيقي بالكامل (سلسلة نموذج لغوي حقيقية، تقرير حقيقي، PDF حقيقي
+        قابل للتنزيل) — لا نتائج وهمية في أي خطوة، ويكتمل عادة خلال دقيقة
+        إلى دقيقتين ونصف.
+      </li>
+      <li>
+        إن لم يُعثر على سياسة خصوصية للموقع الذي كتبته، تعرض الشاشة رسالة
+        عربية واضحة مع صندوق للصق رابط السياسة يدوياً وزر لإعادة الفحص —
+        وليست رسالة خطأ مبهمة.
+      </li>
+    </ol>
+    <p style="color: var(--muted); font-size: 0.9rem;">
+      ملاحظة التوفر: البيئة الحية تعمل على جهاز المالك؛ خارج أوقات
+      تشغيلها، النتائج المسجَّلة أدناه (PDF حقيقية من تشغيلات فعلية سابقة)
+      هي ما يُعرَض.
+    </p>
+  </div>
+
+  <h2>نتائج تشغيلات حقيقية مسجَّلة (مواقع عامة حقيقية، 2026-12-01)</h2>
+  <div class="card">
+    <ul>
+      <li>
+        <strong>google.com</strong> — فحص كامل: 2 ادعاء مستخرَج، كلاهما
+        «أدلة غير كافية» (توقيع رقمي/أمني لا يختبره هذا الفحص)، ورصد اتصال
+        فعلي بـ google.com وgstatic.com (طرف أول لنفس الموقع)، 8 كوكيز
+        مرصودة.
+      </li>
+      <li>
+        <strong>un.org</strong> — فحص كامل: 34 ادعاءً مستخرَجاً، الأحكام:
+        إفصاح غامض ×3، أدلة غير كافية ×15 (الباقي لم يُسند له حكم حتمي
+        بعد)، ورصد اتصال فعلي بـ un.org فقط (طرف أول)، 8 كوكيز مرصودة.
+      </li>
+      <li>
+        <strong>moh.gov.sa</strong> — 24 ادعاءً حقيقياً، الأحكام: إفصاح
+        غائب ×5، أدلة غير كافية ×8.
+      </li>
+      <li>
+        <strong>wikipedia.org</strong> (سياسة Wikimedia الحقيقية الطويلة)
+        — فحص كامل بعد إصلاح حظر الزاحف الآلي (User-Agent)، الأحكام: إفصاح
+        غامض ×2، أدلة غير كافية ×1.
+      </li>
+      <li>
+        <strong>example.com</strong> — موقع حقيقي بلا سياسة خصوصية قابلة
+        للاكتشاف: انتهى الفحص بصدق («لم نعثر على سياسة خصوصية») مع واجهة
+        استرداد عربية (صندوق لصق رابط + زر إعادة فحص)، دون أي ادّعاء زائف.
+      </li>
+      <li>
+        التحقق من الاقتباس الحرفي (E1): كل اقتباس في التقرير يُتحقَّق من
+        وجوده حرفياً في نص الوثيقة قبل قبوله.
+      </li>
+    </ul>
+  </div>
+
+  <div class="shots">
+    <figure>
+      <img src="assets/screenshots/scenario-a-1-form.png" alt="نموذج بدء فحص حقيقي" loading="lazy" />
+      <figcaption>مخرجات مسجَّلة لتشغيلة حقيقية على هدف مختبر (test fixture) — نموذج بدء الفحص.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/screenshots/scenario-a-3-report.png" alt="تقرير أدلة غير كافية" loading="lazy" />
+      <figcaption>مخرجات مسجَّلة لتشغيلة حقيقية على هدف مختبر (test fixture) — سيناريو (أ): أدلة غير كافية.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/screenshots/scenario-b-3-report.png" alt="تقرير تناقض مباشر" loading="lazy" />
+      <figcaption>مخرجات مسجَّلة لتشغيلة حقيقية على هدف مختبر (test fixture) — سيناريو (ب): تناقض مباشر.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/screenshots/blocked-case-rejection.png" alt="رفض عربي لهدف غير مُفوَّض" loading="lazy" />
+      <figcaption>مخرجات مسجَّلة لتشغيلة حقيقية — رفض عربي صريح لهدف غير مُفوَّض.</figcaption>
+    </figure>
+  </div>
+
+  <h2>تقارير PDF حقيقية (نسخ مسجَّلة)</h2>
+  <div class="card">
+    <p>
+      <a href="assets/reports/scenario-a-report.pdf" target="_blank" rel="noreferrer">تقرير PDF — سيناريو (أ)</a>
+      ·
+      <a href="assets/reports/scenario-b-report.pdf" target="_blank" rel="noreferrer">تقرير PDF — سيناريو (ب)</a>
+    </p>
+    <p style="color: var(--muted); font-size: 0.9rem;">
+      مخرجات مسجَّلة لتشغيلة حقيقية على هدف مختبر (test fixture).
+    </p>
+  </div>
+
+  <h2>حدود معروفة، بصراحة</h2>
+  <div class="card">
+    <ul>
+      <li>الحالة المرصودة اليوم هي ما قبل الموافقة (before) فقط.</li>
+      <li>الموضع الجغرافي لعقدة الفحص غير مؤكَّد (vantage_unverified).</li>
+      <li>
+        سياسة خصوصية طويلة جداً قد تُنهي مرحلة استخراج الادعاءات جزئياً عند
+        سقف زمني واضح — يُفصَح عن ذلك صراحة في التقرير، لا تغطية كاملة
+        وهمية.
+      </li>
+      <li>لا يوجد بعد اختبار آلي لحالة رفض الموافقة (consent rejection).</li>
+      <li>
+        البيئة مُستضافة على جهاز شخصي للمالك (مهمة مجدولة)، لا خادم سحابي
+        دائم الإتاحة.
+      </li>
+    </ul>
+  </div>
+
+  <footer>
+    تبيان — معلومات تقنية مرصودة، وليست رأياً قانونياً. بيئة تجريبية
+    للعرض (Demo environment) — ليست للاستخدام الإنتاجي.
+  </footer>
+</main>
+</body>
+</html>

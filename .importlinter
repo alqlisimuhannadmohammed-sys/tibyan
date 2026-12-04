@@ -1,0 +1,82 @@
+; import-linter config — forces doc/ARCHITECTURE.md / CLAUDE.md layering rules.
+; Run: uv run lint-imports
+; CI gate: .github/workflows/ci.yml job `import-linter`.
+
+[importlinter]
+include_external_packages=True
+root_packages=
+    tibyan
+    tibyan_common
+    tibyan_schemas
+    tibyan_scanner
+    tibyan_renderer
+    tibyan_lab
+
+[importlinter:contract:domain-is-pure]
+name = domain لا يستورد I/O أو أطر عمل أو طبقات أخرى
+type = forbidden
+source_modules=
+    tibyan.domain
+forbidden_modules=
+    tibyan.engines
+    tibyan.ports
+    tibyan.adapters
+    tibyan.ingest
+    tibyan.public_api
+    tibyan.agent_api
+    tibyan.worker
+    fastapi
+    sqlalchemy
+    httpx
+    psycopg
+    playwright
+
+[importlinter:contract:engines-no-adapters]
+name = engines لا يستورد adapters مباشرة
+type = forbidden
+source_modules=
+    tibyan.engines
+forbidden_modules=
+    tibyan.adapters
+
+[importlinter:contract:public-api-no-ingest]
+name = public_api لا يستورد ingest
+type = forbidden
+source_modules=
+    tibyan.public_api
+forbidden_modules=
+    tibyan.ingest
+
+[importlinter:contract:scanner-never-imports-api]
+name = apps/scanner لا يستورد apps/api أبداً
+type = forbidden
+source_modules=
+    tibyan_scanner
+forbidden_modules=
+    tibyan
+
+[importlinter:contract:api-never-imports-scanner]
+name = apps/api لا يستورد apps/scanner أبداً (B7: العقد بينهما JSON Schemas فقط، packages/schemas)
+type = forbidden
+source_modules=
+    tibyan
+forbidden_modules=
+    tibyan_scanner
+
+[importlinter:contract:renderer-never-imports-api]
+name = apps/renderer لا يستورد apps/api أبداً (نفس قاعدة الماسح، I/O فقط عبر /agent/v1)
+type = forbidden
+source_modules=
+    tibyan_renderer
+forbidden_modules=
+    tibyan
+
+[importlinter:contract:production-never-imports-lab]
+name = الإنتاج (api/scanner/renderer) لا يستورد tibyan_lab أبداً (B6: عزل Lab Mode بنيوياً، TIBYAN_LAB_MODE_ENABLED)
+type = forbidden
+source_modules=
+    tibyan
+    tibyan_scanner
+    tibyan_renderer
+forbidden_modules=
+    tibyan_lab

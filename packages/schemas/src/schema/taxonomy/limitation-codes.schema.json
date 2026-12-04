@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/limitation-codes.schema.json",
+  "title": "LimitationCode",
+  "description": "قاموس حدود الاستنتاج (I5: كل حكم يحمل قائمة غير فارغة منها). (المصدر: Analysis/Detailed Analysis 2.txt §3.9.2 + Analysis/Detailed Analysis 3.txt §4.0 (توضيح 2) + Analysis/Detailed Analysis 4.txt §5.13/§5.16 (إضافات 1.1) + B31/doc/OPEN_QUESTIONS.md#4 (إضافات 1.3، معتمَدة من المالك doc/DECISIONS.md#D-OWNER-11). الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='limitation'). taxonomy_version=1.3. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "server_side_unobservable",
+    "purpose_not_provable",
+    "payload_unreadable",
+    "entity_unverified",
+    "single_run",
+    "banner_not_found",
+    "reject_unavailable",
+    "automation_uncertain",
+    "bot_wall",
+    "vantage_dependent",
+    "exception_unverifiable",
+    "scope_documents_limited",
+    "scope_pages_limited",
+    "no_authenticated_state",
+    "user_session_contaminated",
+    "client_blocked",
+    "synthetic_site",
+    "taxonomy_other",
+    "vantage_datacenter",
+    "zero_window_capped",
+    "capture_truncated",
+    "consent_state_not_tested",
+    "vantage_unverified"
+  ],
+  "x_taxonomy": {
+    "version": "1.3",
+    "kind": "limitation",
+    "backing": "ref.taxonomy_terms (kind='limitation')",
+    "terms": [
+      {
+        "code": "server_side_unobservable",
+        "label_ar": "لا يمكن رصد معالجة البيانات داخل خوادم الجهات من المتصفح",
+        "label_en": "Server-side data processing cannot be observed from the browser"
+      },
+      {
+        "code": "purpose_not_provable",
+        "label_ar": "اتصال الجهة لا يثبت غرض المعالجة",
+        "label_en": "Connecting to the entity does not prove the processing purpose"
+      },
+      {
+        "code": "payload_unreadable",
+        "label_ar": "تعذر قراءة محتوى الطلب",
+        "label_en": "Request payload could not be read"
+      },
+      {
+        "code": "entity_unverified",
+        "label_ar": "هوية الجهة غير موثقة بمصدر كافٍ",
+        "label_en": "Entity identity is not documented by a sufficient source"
+      },
+      {
+        "code": "single_run",
+        "label_ar": "لم تتكرر الظاهرة في جلستين مستقلتين",
+        "label_en": "The phenomenon did not reproduce across two independent sessions"
+      },
+      {
+        "code": "banner_not_found",
+        "label_ar": "تعذر التأكد من تطبيق اختيار الرفض",
+        "label_en": "Could not confirm the rejection choice was applied (no banner found)"
+      },
+      {
+        "code": "reject_unavailable",
+        "label_ar": "تعذر التأكد من تطبيق اختيار الرفض",
+        "label_en": "Could not confirm the rejection choice was applied (no reject control)"
+      },
+      {
+        "code": "automation_uncertain",
+        "label_ar": "تعذر التأكد من تطبيق اختيار الرفض",
+        "label_en": "Could not confirm the rejection choice was applied (automation uncertain)"
+      },
+      {
+        "code": "bot_wall",
+        "label_ar": "حجب الموقع الجلسة الآلية",
+        "label_en": "The site blocked the automated session"
+      },
+      {
+        "code": "vantage_dependent",
+        "label_ar": "قد يختلف السلوك باختلاف موقع الزائر",
+        "label_en": "Behavior may vary by visitor vantage point"
+      },
+      {
+        "code": "exception_unverifiable",
+        "label_ar": "تتضمن السياسة استثناءً يتعذر نفيه تقنياً",
+        "label_en": "The policy contains an exception that cannot be technically ruled out"
+      },
+      {
+        "code": "scope_documents_limited",
+        "label_ar": "اقتصر الفحص على الوثائق: [القائمة]",
+        "label_en": "The scan was limited to the listed documents"
+      },
+      {
+        "code": "scope_pages_limited",
+        "label_ar": "اقتصر الرصد على صفحات محددة",
+        "label_en": "Observation was limited to specific pages"
+      },
+      {
+        "code": "no_authenticated_state",
+        "label_ar": "لم تُفحص حالات المستخدم المسجّل",
+        "label_en": "Authenticated user states were not scanned"
+      },
+      {
+        "code": "user_session_contaminated",
+        "label_ar": "رُصدت في متصفح المستخدم وتتأثر بإضافاته وتاريخه",
+        "label_en": "Observed in the user's own browser; affected by extensions/history"
+      },
+      {
+        "code": "client_blocked",
+        "label_ar": "حُجب الطلب من جهة المستخدم",
+        "label_en": "The request was blocked client-side"
+      },
+      {
+        "code": "synthetic_site",
+        "label_ar": "موقع تجريبي مصطنع",
+        "label_en": "Synthetic lab site"
+      },
+      {
+        "code": "taxonomy_other",
+        "label_ar": "تعذر تصنيف الادعاء ضمن الفئات المعتمدة",
+        "label_en": "The claim could not be classified under the approved categories"
+      },
+      {
+        "code": "vantage_datacenter",
+        "label_ar": "تم الفحص من عنوان مركز بيانات لا من عنوان مستخدم منزلي",
+        "label_en": "The scan originated from a datacenter address, not a residential one"
+      },
+      {
+        "code": "zero_window_capped",
+        "label_ar": "انتهت نافذة الصمت عند حدها الأقصى المضبوط دون استقرار كامل",
+        "label_en": "The zero-action window ended at its configured cap without full settling"
+      },
+      {
+        "code": "capture_truncated",
+        "label_ar": "قُصّت الجلسة لتجاوزها الحد الأقصى للأحداث أو الحجم",
+        "label_en": "The session was truncated for exceeding the event/size cap"
+      },
+      {
+        "code": "consent_state_not_tested",
+        "label_ar": "لم تُختبر هذه الحالة من الموافقة في هذا الفحص",
+        "label_en": "This consent state was not tested in this scan"
+      },
+      {
+        "code": "vantage_unverified",
+        "label_ar": "لم يُتحقَّق فعلياً من موقع عقدة الفحص المُعلَن",
+        "label_en": "The scanning node's claimed vantage point was not actually verified"
+      }
+    ]
+  }
+}

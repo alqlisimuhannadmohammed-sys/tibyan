@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/verdict-ceiling.schema.json",
+  "title": "VerdictCeiling",
+  "description": "سقف القواعد الحتمية للحكم (النموذج لا يرفع فوقه أبداً). (المصدر: Analysis/Detailed Analysis 3.txt §4.5.2. الإنفاذ في قاعدة البيانات: postgres_enum (ref.verdict_ceiling؛ الترتيب مهم: insufficient < potential < direct). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["insufficient", "potential", "direct"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "postgres_enum (ref.verdict_ceiling؛ الترتيب مهم: insufficient < potential < direct)",
+    "terms": [
+      {
+        "code": "insufficient",
+        "label_ar": "غير كافٍ",
+        "label_en": "Insufficient"
+      },
+      {
+        "code": "potential",
+        "label_ar": "محتمل",
+        "label_en": "Potential"
+      },
+      {
+        "code": "direct",
+        "label_ar": "مباشر",
+        "label_en": "Direct"
+      }
+    ]
+  }
+}

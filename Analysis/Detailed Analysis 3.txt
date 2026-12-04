@@ -1,0 +1,1296 @@
+# المرحلة 4: المعمارية التفصيلية لـ«تبيان»
+
+## 4.0 اعتماد ردودك وما ترتّب عليها
+
+| # | القرار | الأثر |
+|---|---|---|
+| D6 (نهائي) | **قرينة** اسم لمحرك المطابقة والبوابات فقط، و**تبيان** اسم المشروع والمنتج. | تظهر «قرينة» في الوثائق التقنية وفي قسم المنهجية بالتقرير فقط، وليس في واجهة المنتج الرئيسية. |
+| D9 | الخروج الصامت (BEH-13) محور فكرة الجغرافيا، ويظهر في الصفحة الأولى من التقرير. | يصبح أول قسم بعد الملخص في التقرير، ويوجد له endpoint مستقل. |
+| D10 | عقدة الفحص الرئيسية **داخل المملكة**. | تصميم عقدة الفحص في 4.4 ومنطق الـ pools في 4.6. |
+| D11 | عقدة ثانية خارج المملكة للمقارنة في R4، مع التحقق من سياسة الاستخدام المقبول لدى المزوّد. | `pool='intl'` و`comparison_group_id` موجودان في المخطط من اليوم لتجنب هجرة مؤلمة لاحقاً. |
+
+### ثلاث توضيحات أحتاج موافقتك عليها
+تنشأ من التفكير في العقدة السعودية، وأعاملها كافتراضات إلى أن تؤكدها:
+
+1. **توضيح صياغة I19.** نصها الحالي «لا headers تغيّر السلوك». لكن المتصفح الواقعي يرسل `Accept-Language` ويملك `locale` ومنطقة زمنية. أقترح أن تصير:
+   > لا إشارات تفضيل خصوصية (`Sec-GPC`، `DNT`)، ولا فروق في الـ headers بين الجلسات إلا ما يعلنه **ملف الفحص (Scan Profile)** الثابت المسجَّل في المانيفست.
+   
+   هذا يحافظ على حذف GPC نهائياً ويجعل الجلسات متطابقة في كل شيء عدا حالة الموافقة.
+2. **حدود «زائر سعودي».** خادم داخل مركز بيانات سعودي له عنوان **مركز بيانات** وليس عنوان مستخدم منزلي. بعض المواقع تعامل العناوين الأولى معاملة مختلفة. لذلك:
+   - أقترح إضافة كود حدّ جديد `vantage_datacenter` ورفع `taxonomy_version` إلى 1.1.
+   - أقترح تعديل العبارة التسويقية من «يحاكي زائراً سعودياً» إلى **«فحص من موضع داخل المملكة»**، وهي أدق وأحصن قانونياً.
+3. **موقع مستوى التحكم (API وقاعدة البيانات).** المعمارية لا تشترط وجوده مع عقدة الفحص، لأن العقدة تسحب المهام (pull). توصيتي أن يكون أيضاً داخل المملكة، لأن الإضافة سترسل قوائم نطاقات تصفّح المستخدم (بيانات سلوكية). القرار النهائي في المرحلة 9 بعد التحليل التنظيمي.
+
+---
+
+## 4.1 المبادئ المعمارية لهذه المرحلة
+
+| المبدأ | المعنى | أين يظهر |
+|---|---|---|
+| **A1: المستشعر لا يحلّل** | عقدة الفحص تجمع الوقائع وتحسب سمات القيم فقط، ولا تصنّف ولا تحكم ولا تحمل مفاتيح. | 4.4 |
+| **A2: المرصود ≠ المستنتج** | جدول الأدلة يخزّن ما شوهد فقط (`evid.*`). التصنيف ومستوى الدليل وهوية الجهة تُخزَّن في `core.*`. | 4.5 |
+| **A3: احسب خارج المعاملة، والتزم مرة واحدة** | كل مرحلة تحسب (وتستدعي النموذج) خارج أي معاملة، ثم تكتب مخرجاتها وتُنهي مهمتها وتُجدول التالية في معاملة واحدة. الفشل لا يترك نصف نتائج. | 4.6 |
+| **A4: الاتصال بنمط السحب** | عقدة الفحص ومولّد PDF يتصلان بالخارج فقط، ولا منافذ واردة ولا بيانات اعتماد لقاعدة البيانات. | 4.4 |
+| **A5: الفشل المغلق** | عقدة بلا تحقق من موقعها، أو هدف لم يجتز SSRF، أو سجل أدلة بسلسلة تالفة: لا فحص ولا تقرير. | 4.4، 4.5 |
+| **A6: قاعدة البيانات خط الدفاع الأخير** | ما يمكن التعبير عنه كقيد (CHECK/trigger/صلاحية) لا يُترك للكود وحده. | 4.5 |
+| **A7: لا سر يغادر مستوى التحكم** | مفاتيح النموذج وأسرار البصمات لا تصل إلى العقدة أو الإضافة أو الواجهة. | 4.4، 4.9 |
+| **A8: مفردات مغلقة في كل مكان** | الأكواد من `ref.taxonomy_terms`، والنموذج لا يخترع كوداً (I17). | 4.5، 4.9 |
+
+---
+
+## 4.2 المكوّنات وحدود الخدمات
+
+### مخطط النشر
+
+```
+                            ┌──────────────── مستوى التحكم (Control Plane) ───────────────┐
+ المستخدم ─► Reverse Proxy ─►│ tibyan-api  ─ public_app  (REST + SSE)      :443            │
+ (web / Lens)   (TLS)       │             └ agent_app   (/agent/v1)       :8443 (mTLS)    │
+                            │ tibyan-worker  (pipeline, maintenance)                      │
+                            │ PostgreSQL 16  (+ queue, ledger)    ArtifactStore (FS|S3)   │
+                            │ GeoIP db (ملف محلي)                                         │
+                            └───────▲──────────────────────────▲──────────────────────────┘
+                     (سحب فقط، صادر)│                          │ (سحب فقط، صادر)
+                   ┌────────────────┴───────┐        ┌─────────┴──────────┐
+                   │ tibyan-scanner (KSA)   │        │ tibyan-renderer    │
+                   │ pool=sa  Playwright    │        │ بلا شبكة خارجية    │
+                   │ + egress-guard         │        │ HTML ► PDF         │
+                   └──────────┬─────────────┘        └────────────────────┘
+                              ▼ الإنترنت العام
+                   (R4: tibyan-scanner pool=intl خارج المملكة)
+
+   خارجي: LLM API (مزوّدك) ◄── من tibyan-worker فقط
+   تطوير/CI فقط: lab-site (مولّد المختبر)  |  مستخدم: الإضافة ► public_app
+```
+
+### جدول المكوّنات
+
+| المكوّن | المسؤولية | ما يملكه | ما يُمنع عليه |
+|---|---|---|---|
+| **tibyan-web** | React + Vite RTL. عرض التقارير والتشغيل الحي والمراجعة. | لا شيء (SPA ثابتة). | الاتصال بأي جهة غير `public_app`. لا مفاتيح، ولا تحليلات طرف ثالث (يخضع للفحص الذاتي). |
+| **public_app** (FastAPI) | REST و SSE للمستخدمين والإضافة. التحقق الأولي من الهدف. جدولة المهام. | قراءة كل شيء، وكتابة `targets/audits/jobs/reviews`. | الكتابة في `evid.*`. لا يصل إلى عقدة الفحص ولا يتصفح الأهداف. |
+| **agent_app** (FastAPI، مستمِع منفصل) | بوابة الوكلاء: يسلّم مهام `capture/render` ويستقبل النتائج ويتحقق منها ويدخلها في الأدلة. | كتابة `evid.*` عبر خدمة الإدخال (ingest) فقط. | استقبال أي شيء لم يُوقَّع من وكيل مسجَّل أو لا يطابق JSON Schema. |
+| **tibyan-worker** | مراحل المسار الحاسوبية: استخراج الادعاءات، التحقق من الاقتباس، التناقضات، إثراء الجهات، المطابقة والبوابات (قرينة)، الرسم البياني، التقرير. | استدعاء LLM، ومفاتيح الإدخال، وكتابة `core.*`. | الاتصال بأي هدف مفحوص. لا يشغّل متصفحاً. |
+| **tibyan-scanner** | تشغيل Chromium لجلب السياسة وجلسات الفحص ضمن ملف فحص ثابت. حساب سمات القيم وبصماتها. توقيع الحزمة. | وصول مؤقت إلى الشبكة العامة عبر egress-guard. | قاعدة البيانات، مفتاح LLM، الأسرار الدائمة، أي منفذ وارد. |
+| **tibyan-renderer** | تحويل HTML التقرير الموثوق إلى PDF عربي بـ Chromium. | لا شيء. | أي اتصال شبكي خارجي (كل الطلبات غير `data:` تُجهَض). |
+| **PostgreSQL** | قاعدة البيانات والطابور والسجل المتسلسل. | المصدر الوحيد للحقيقة. | — |
+| **ArtifactStore** | تخزين الملفات الكبيرة مع التحقق من البصمة. | الملفات فقط. | تخزين أي قرار أو حالة. |
+| **Reverse Proxy** | TLS، حدود المعدّل، إعدادات SSE. | — | منطق أعمال. |
+| **lab-site** | موقع المختبر المعلَّم بالحقيقة المرجعية. | — | يعمل في الإنتاج. وضع المختبر معطَّل في عقدة الإنتاج. |
+| **Lens (الإضافة)** | الالتقاط والفحص السريع وإرسال الأدلة بصفتها «دليل مستخدم». | `chrome.storage` المحلي. | أي مفتاح، وأي إرسال لقيم الكوكيز أو محتوى الصفحة. |
+
+### حدود الكود الداخلية (Modular Monolith)
+
+```
+apps/api/tibyan/
+  domain/        # نقي: لا I/O. taxonomy, normalization(+offset map), gates, verdict rules,
+                 #       canonical_hash, entropy, limitations, i18n codes
+  engines/       # المحركات (تفصَّل في المرحلة 5): كل محرك يعتمد على domain + ports فقط
+  ports/         # واجهات مجرّدة: Repository, ArtifactStore, LLMProvider, Queue, GeoIP, Clock
+  adapters/      # تنفيذات: sqlalchemy_repos, queue_pg, store_fs, store_s3, llm_driver_*, geoip_mmdb
+  ingest/        # التحقق من حزم الوكلاء، حساب row_hash، الإدخال الذرّي
+  public_api/    # routers + schemas (Pydantic)
+  agent_api/     # routers + توقيع/تحقق
+  worker/        # stage runners + DAG
+apps/scanner/    # حزمة مستقلة (Playwright + egress-guard) – لا تستورد من apps/api
+apps/renderer/   # حزمة مستقلة
+```
+**قواعد التبعية** تُفرض بـ `import-linter` في CI:
+- `domain` لا يستورد من `adapters` ولا `engines` ولا أي إطار.
+- `engines` لا تستورد من `adapters`.
+- `public_api` لا يستورد من `ingest`.
+- `apps/scanner` لا يستورد من `apps/api`. العقد بينهما هو JSON Schemas في `packages/schemas` فقط.
+
+**المحركات الثمانية.** تجميعي الوظيفي المبدئي هو: استيعاب السياسة واستخراج الادعاءات، التقاط السلوك، أتمتة الموافقة، تحليل المعرّفات، تحديد الجهات، المطابقة والبوابات (قرينة)، سجل الأدلة والمانيفست، التقارير والطبقة التنظيمية. سأطابقه مع تقسيم وثيقة Bayyin الأصلية في المرحلة 5.
+
+---
+
+## 4.3 المسار كشبكة مهام (DAG) وليس خطاً
+
+حالات التدقيق في Phase 3 مرتبة خطياً للعرض، لكن الاستخراج (LLM) لا يعتمد على الجلسات. فيعمل الاثنان **بالتوازي** بعد جلب السياسة، ويلتقيان عند الإثراء:
+
+```
+validate_target ─► fetch_policy (scanner) ─┬─► extract_claims ─► verify_quotes ─► detect_contradictions ─┐
+                                           │                                                            ├─► enrich_entities ─► match ─► gate ─► build_graph ─► build_report ─► render_pdf ─► finalize
+                                           └─► run_sessions (4 مهام capture متوازية) ─► seal_evidence ──┘
+```
+
+| المرحلة | المستوى | ملاحظات |
+|---|---|---|
+| `validate_target` | تحكم (أولي) ثم **عقدة الفحص (المرجع النهائي)** | تحقق DNS/IP سريع للرفض المبكر. ويُعاد التحقق عند الاتصال الفعلي داخل egress-guard (يمنع DNS rebinding). |
+| `fetch_policy` | scanner | الوثيقة دليل مرصود (`evid.documents`). |
+| `extract_claims`, `verify_quotes`, `detect_contradictions` | worker | LLM مع التحقق البرمجي من الاقتباس. |
+| `run_sessions` | scanner × 4 | `baseline#1`، `baseline#2`، `reject` (يتضمن `after_reject` ثم `reload_after_reject`)، `accept` (يتضمن `after_accept` ثم `after_withdraw` في R3). |
+| `seal_evidence` | worker | **يُختم سجل الأدلة بعد اكتمال الجلسات** ولا يُقبل بعده أي إدراج في `evid.*`. |
+| `enrich_entities` … `finalize` | worker/renderer | تعتمد على اكتمال الفرعين. |
+
+**آلية الالتقاء (join).** عند إنهاء أي مرحلة، تفحص معاملة الإنهاء هل اكتملت كل متطلبات المرحلة التالية (DAG ثابت في الكود). إن اكتملت تُدخل المهمة التالية بمفتاح `idempotency_key = audit_id:stage` الفريد، فلا يحدث إدخال مزدوج حتى لو أنهى فرعان متزامنان.
+
+**الفشل الجزئي.** فشل مرحلة بعد استنفاد المحاولات يُعلَّم في `core.audit_stages` ويكمل المسار ما أمكن. الأجزاء المتأثرة تنزل إلى «أدلة غير كافية» بحدّ استنتاج مناسب، وتنتهي المراجعة بـ `completed_with_limitations`. الفشل الكلي `failed` فقط عند تعذّر `validate_target` أو `fetch_policy` (لا وثيقة) أو فشل كل جلسات الفحص.
+
+---
+
+## 4.4 تصميم عقدة الفحص (Scan Node)
+
+### 4.4.1 القرار والاستثناءات
+
+- **العقدة الرئيسية `pool='sa'`** داخل المملكة.
+- **لا تراجع صامت إلى عقدة خارجية.** إن كانت عقدة `sa` غير متاحة، تبقى المهام في الطابور وتظهر للمستخدم «لا توجد عقدة فحص داخل المملكة متاحة حالياً». التراجع لا يتم إلا بخيار صريح `allow_fallback_vantage=true` ويُسجَّل في المانيفست مع حدّ `vantage_dependent`. السبب أن التراجع الصامت يغيّر السؤال الذي يجيب عنه التقرير.
+- **R4:** عقدة `pool='intl'` لعمليات **مقارنة صريحة**. عمليتا فحص (واحدة لكل موضع) تُربطان بـ `comparison_group_id`، وتظهر الفروق كملاحظة وصفية.
+
+### 4.4.2 ما تفعله العقدة وما لا تفعله
+
+```
+تفعل:   تُحمّل الصفحات، تنفّذ سيناريو الموافقة، تلتقط CDP (شبكة، كوكيز، تخزين)، تأخذ لقطات،
+        تحسب لكل قيمة: بصمة HMAC + الطول + الإنتروبيا + الصنف الحرفي، توقّع الحزمة.
+لا تفعل: لا تصنّف معرّفات، لا تعرف الجهات، لا تحكم، لا تُرسل أي قيمة خام (I7 عند المصدر)،
+        لا تتجاوز جدران البوتات (لا stealth، لا حل CAPTCHA)، لا تسجّل دخولاً ولا ترسل نماذج.
+```
+
+**التنقيح عند المصدر (Redaction at source).**
+- الكوكيز وقيم التخزين ومعاملات الاستعلام وحقول الجسم لا تغادر العقدة كقيم. يغادر فقط الاسم، والبصمة، والطول، والإنتروبيا (بالمللي-بت كأعداد صحيحة).
+- البصمة = `HMAC-SHA256(fp_key, value)` مقطوعة إلى 16 بايت. مفتاح `fp_key` **خاص بكل مراجعة**: يستلمه الوكيل مع المهمة، ويُحذف من قاعدة البيانات عند ختم الأدلة. النتيجة:
+  - يمكن مقارنة القيم داخل المراجعة (اختبار الجلستين، مزامنة المعرّفات بين النطاقات).
+  - لا يمكن ربط البصمات بين المراجعات.
+  - لا يمكن بعد الختم استرجاع القيمة بالتخمين.
+- ملف HAR المخزَّن هو **نسخة منقّحة** يبنيها الوكيل. لا يُرفع HAR خام أبداً، وتبقى الخامات في `tmpfs` وتُمحى بانتهاء المهمة. بذلك تتبسط سياسة SEC-05 لأن ما يُحذف بعد المدة هو النسخة المنقّحة فقط.
+
+### 4.4.3 ملف الفحص (Scan Profile)
+
+ثابت ومُعلن ومسجَّل في المانيفست، ويُطبَّق **بالتطابق** في كل جلسات المراجعة:
+
+```json
+{
+  "profile_id": "sa_visitor_v1",
+  "locale": "ar-SA",
+  "accept_language": "ar-SA,ar;q=0.9,en;q=0.8",
+  "timezone": "Asia/Riyadh",
+  "viewport": {"w": 1366, "h": 768},
+  "device": "desktop",
+  "ua_policy": "stock_chromium_minus_headless_token",
+  "headers_extra": [],
+  "geolocation": null,
+  "permissions": [],
+  "network": "egress_guard_transparent"
+}
+```
+- الصيغة الدقيقة لـ `Accept-Language` وإعدادات النافذة تُثبَّت مع ضبط فترة الهدوء في المرحلة 5.
+- ملفات أخرى (مثل `neutral_en_v1`) تأتي في R4 للمقارنة.
+- القيمة `ua_policy` تعني فقط إزالة وسم `Headless` من UA المتصفح الحقيقي. لا انتحال ولا ملحقات إخفاء.
+
+### 4.4.4 الشبكة وSSRF (طبقتان)
+
+1. **egress-guard:** وكيل أمامي محلي يعمل داخل حاوية العقدة، ومتصفح Chromium مضبوط على استخدامه.
+   - يحلّ DNS بنفسه، ويفحص كل عنوان (خاص، loopback، link-local، metadata، IPv6 المحلي، النطاقات المحجوزة).
+   - **يثبّت العنوان المفحوص** عند فتح الاتصال، ويعيد الفحص عند كل إعادة توجيه وكل طلب فرعي.
+   - لا يسمح إلا بـ http/https.
+   - **شفاف:** لا يضيف ولا يغيّر أي header (`Via` و`X-Forwarded-For` ممنوعان). اختبار CI: lab-site يعيد الـ headers التي استلمها، ويُقارَن بتشغيل بدون الوكيل، ويجب التطابق.
+2. **جدار ناري على مستوى الحاوية/المضيف** (nftables) يمنع أي وجهة خاصة أو metadata حتى لو تجاوز Chromium الوكيل.
+
+**وضع المختبر (Lab Mode).** إعداد بُنيَ في بيئة العقدة (متغير بيئة)، ولا يُطلب عبر الـ API في الإنتاج. تنفّذ العقدة مهام `mode='lab'` فقط إن كانت `capabilities.lab_mode=true`، وعقدة الإنتاج السعودية `false`.
+
+### 4.4.5 العزل
+
+- حاوية بلا امتيازات، `read_only` rootfs، دليل ملف تعريف المتصفح في `tmpfs`، حدود cgroup (ذاكرة/CPU/pids)، وإسقاط كل الـ capabilities.
+- **ممنوع `--no-sandbox` في الإنتاج.** يُفعَّل sandbox الخاص بـ Chromium مع ملف seccomp يسمح بـ user namespaces. تفاصيله تُتحقق من وثائق Playwright للإصدار المثبَّت (لا أفترض صيغتها).
+- نمط **«مهمة واحدة ثم الخروج»:** عملية الوكيل تنتهي بعد كل مهمة، وسياسة إعادة التشغيل تبدأ حاوية نظيفة (tmpfs يُعاد إنشاؤه). لا نحتاج مقبس Docker (خطر امتياز).
+- سياق متصفح جديد لكل جلسة، وعملية متصفح جديدة لكل مهمة.
+- حدود زمنية: مهلة تحميل الصفحة، ومهلة صلبة للجلسة، و«مهلة هدوء» لنافذة الصمت (تُضبط في المرحلة 5). المهمة تجدد عقدها (lease) بنبض دوري.
+- تحجيم مبدئي (**تقدير يجب قياسه**): لكل جلسة متزامنة تقريباً 1 vCPU و1.5 GB ذاكرة، وحد أقصى لجلستين متزامنتين على الهدف الواحد.
+
+### 4.4.6 التحقق من الموضع (Vantage Verification)
+
+عند بدء الوكيل ودورياً:
+1. يجلب الوكيل `GET /agent/v1/egress-echo` **عبر egress-guard**، ويعيد الـ API عنوان المصدر الذي رآه.
+2. يستخرج مستوى التحكم الدولة و`ASN` من قاعدة GeoIP المحلية، ويقارنها بـ `ops.nodes.vantage_country` المُعدّ.
+3. عدم التطابق يضع العقدة في حالة `degraded` وترفض المهام (فشل مغلق).
+4. يُسجَّل في كل جلسة `egress_country` و`egress_asn` لا العنوان نفسه (لا يظهر العنوان في أي تقرير عام).
+
+بذلك لا حاجة لأي خدمة بحث IP خارجية. وتراخيص قاعدة GeoIP وشروط الإسناد **يجب التحقق منها** قبل اختيار الجهة.
+
+### 4.4.7 بروتوكول الوكيل (`/agent/v1`)
+
+| Endpoint | الغرض |
+|---|---|
+| `POST /heartbeat` | حالة العقدة، إصدار Chromium والوكيل، سعة. |
+| `POST /jobs/claim` | `{queue, pools[], capabilities}` ⟵ مهمة + `scan_profile` + `fp_key` + رمز تفويض الهدف الموقَّع. |
+| `POST /jobs/{id}/heartbeat` | تمديد العقد (lease). |
+| `PUT /jobs/{id}/artifacts/{name}` | رفع متدفق مع header `X-Content-SHA256`، ويرفض الخادم عند عدم التطابق. |
+| `POST /jobs/{id}/complete` | حزمة الالتقاط (JSON Schema) + توقيع. |
+| `POST /jobs/{id}/fail` | رمز فشل من قائمة مغلقة. |
+| `GET /egress-echo` | يعيد عنوان المصدر (للتحقق من الموضع). |
+
+- **التوثيق:** mTLS على مستمع منفصل، وفوقه توقيع الطلبات بمفتاح Ed25519 لكل عقدة (المفتاح العام في `ops.nodes`).
+- **المصدر الموثَّق (provenance):** يوقّع الوكيل `SHA-256` للحزمة، ويخزَّن الإيصال في `evid.capture_receipts` وهو جزء من السلسلة. هذا يُثبت أي عقدة أنتجت الدليل.
+- رمز تفويض الهدف (I8) يُنشئه مستوى التحكم بعد قبول الإقرار ويسمّي الأصل (origin) المسموح. الوكيل يرفض أي اتصال بنطاق لا يخص ذلك الأصل أو أطرافه الثالثة المنبثقة منه.
+
+### 4.4.8 قائمة التحقق من مزوّد الاستضافة السعودي
+
+**لا أفترض هنا قدرات أي مزوّد.** تُراجَع الأسئلة التالية وتُوثَّق إجاباتها كتابياً قبل الاختيار:
+
+1. هل تسمح سياسة الاستخدام المقبول بتصفح آلي لمواقع طرف ثالث بحجم معقول؟
+2. هل تقيّد حركة الوكلاء/الزحف أو تعيد توجيهها أو تفلترها؟
+3. هل مسار الخروج يطبّق **تصفية على مستوى الشبكة** تختلف عن مستخدم منزلي؟ إن كان نعم، فهذا يؤثر في الواقعية.
+4. IPv4 ثابت، وسجل PTR قابل للضبط، وIPv6؟
+5. سياسة التعامل مع شكاوى الإساءة.
+6. موقع تخزين السجلات.
+
+**إجراءات مرافقة:**
+- نشر صفحة «عن ماسح تبيان» بعناوين العقدة وجهة اتصال، **دون** تغيير UA. هذا يتيح لمالكي المواقع التحقق دون التأثير في السلوك المرصود.
+- تصنيف فشل الاتصال (DNS، reset، TLS، صفحة حجب) كوقائع مرصودة تفسّر لماذا أصبحت النتيجة «أدلة غير كافية»، لا كأنها خطأ صامت.
+
+---
+
+## 4.5 مخطط PostgreSQL الكامل
+
+### 4.5.1 اتفاقيات
+
+- **المخططات (schemas):** `ref` (مرجعيات ومفردات)، `core` (حالة ومشتقات)، `evid` (أدلة مرصودة فقط)، `ops` (طابور وسجلات تشغيل).
+- **المفاتيح:** UUID (`gen_random_uuid()`) للكيانات. `bigint identity` للجداول عالية الحجم (events وغيرها). لا حاجة لـ pgcrypto لأن `sha256()` مدمجة.
+- **المصدر الوحيد للحقيقة** هو هجرات Alembic المكتوبة بـ SQL (ليس autogenerate)، لأن triggers وCHECK والفهارس الجزئية لا تُنتجها الأداة بأمان. SQLAlchemy Core للاستعلامات.
+- **لا أعداد عشرية في ما يُجزَّأ (hash):** الإنتروبيا تُخزَّن `entropy_millibits integer`.
+- **I6:** لا عمود باسم يحمل `score|rating|grade|risk` في أي جدول. اختبار CI يمسح `information_schema` مع قائمة سماح صريحة (لذلك سُمّي `quote_match_ratio` وليس `score`).
+- **تنقيح على نموذج Phase 3:** حقلا `evidence_level` و`entity_ref` و`party.relation` كانت في Event منطقياً. فيزيائياً صارت في `core.event_analysis` لأنها استنتاج. المنطق لم يتغير، والفصل يحفظ عدم قابلية تعديل الأدلة.
+- **دمج:** جداول `cookies` و`storage_items` المخطَّطة صارت صفوفاً في `evid.value_observations` (بحقل `source_kind`) مع views مناسبة، لتقليل أنواع السلسلة.
+
+### 4.5.2 الهجرة 0001: الأساسات والمفردات (`ref`)
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE SCHEMA ref; CREATE SCHEMA core; CREATE SCHEMA evid; CREATE SCHEMA ops;
+
+-- ===== أنواع مغلقة (تغييرها = هجرة مقصودة) =====
+CREATE TYPE ref.verdict_kind    AS ENUM ('direct_contradiction','potential_inconsistency',
+  'missing_disclosure','ambiguous_disclosure','consistent','insufficient_evidence');
+CREATE TYPE ref.verdict_ceiling AS ENUM ('insufficient','potential','direct');   -- الترتيب مهم
+CREATE TYPE ref.consent_state   AS ENUM ('before','after_reject','reload_after_reject','after_accept','after_withdraw');
+CREATE TYPE ref.entity_conf     AS ENUM ('unknown','inferred','documented','verified');
+CREATE TYPE ref.verif_class     AS ENUM ('A','B','C','D');
+CREATE TYPE ref.event_type      AS ENUM ('REQUEST','COOKIE_SET','STORAGE_WRITE','SCRIPT_LOAD','PIXEL',
+  'REDIRECT','WEBSOCKET','FP_API_CALL','BANNER_EVENT');
+CREATE TYPE ref.party_relation  AS ENUM ('third_party','first_party','first_party_cname','unknown');
+CREATE TYPE ref.identifier_class AS ENUM ('PERSISTENT_USER_ID','SESSION_ID','SECURITY_TOKEN',
+  'CONSENT_RECORD','LOAD_BALANCER','PREFERENCE','UNKNOWN_HIGH_ENTROPY','NOT_IDENTIFIER');
+CREATE TYPE ref.audit_status    AS ENUM ('queued','running','completed','completed_with_limitations','failed','canceled');
+
+-- ===== المفردات المغلقة المُصدَّرة (I17) =====
+CREATE TABLE ref.taxonomy_versions (
+  version text PRIMARY KEY, released_at timestamptz NOT NULL DEFAULT now(), notes text);
+
+CREATE TABLE ref.taxonomy_terms (
+  version  text NOT NULL REFERENCES ref.taxonomy_versions,
+  kind     text NOT NULL CHECK (kind IN ('data_category','action','purpose','recipient_type','condition',
+           'modality','vagueness','limitation','predicate','observation_type','banner_outcome')),
+  code     text NOT NULL,
+  label_ar text NOT NULL,            -- النص العربي الثابت (حدود الاستنتاج وغيرها)
+  label_en text NOT NULL,
+  deprecated boolean NOT NULL DEFAULT false,
+  PRIMARY KEY (version, kind, code));
+
+-- صالحة لأن صفوف المفردات لا تتغير داخل الإصدار الواحد (append-only، انظر 4.5.7)
+CREATE FUNCTION ref.codes_valid(v text, k text, codes text[]) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT NOT EXISTS (SELECT 1 FROM unnest(codes) c
+    WHERE NOT EXISTS (SELECT 1 FROM ref.taxonomy_terms t
+                      WHERE t.version=v AND t.kind=k AND t.code=c)) $$;
+
+-- ===== سجل الجهات =====
+CREATE TABLE ref.entities (
+  entity_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text UNIQUE NOT NULL,
+  owner_company text, service_name text, service_type text,
+  category text NOT NULL,
+  purpose_attribution smallint NOT NULL DEFAULT 0 CHECK (purpose_attribution BETWEEN 0 AND 2),  -- PA0..PA2
+  purpose_basis text,
+  role_hint text NOT NULL DEFAULT 'unknown',
+  owner_country char(2),
+  confidence ref.entity_conf NOT NULL,
+  aliases_ar text[] NOT NULL DEFAULT '{}', aliases_en text[] NOT NULL DEFAULT '{}',
+  last_verified_at timestamptz,
+  synthetic boolean NOT NULL DEFAULT false,
+  CHECK (purpose_attribution < 2 OR purpose_basis IS NOT NULL),
+  CHECK (confidence IN ('unknown','inferred') OR last_verified_at IS NOT NULL));
+CREATE TABLE ref.entity_domains (
+  entity_id uuid NOT NULL REFERENCES ref.entities ON DELETE CASCADE,
+  etld1 text NOT NULL, host_pattern text,
+  PRIMARY KEY (entity_id, etld1));
+CREATE INDEX ON ref.entity_domains (etld1);
+CREATE TABLE ref.entity_sources (
+  entity_id uuid NOT NULL REFERENCES ref.entities ON DELETE CASCADE,
+  source_name text NOT NULL, license text NOT NULL, url text NOT NULL, retrieved_at timestamptz NOT NULL,
+  PRIMARY KEY (entity_id, source_name));
+CREATE INDEX entities_alias_trgm ON ref.entities USING gin ((array_to_string(aliases_ar||aliases_en,' ')) gin_trgm_ops);
+-- trigger مؤجّل: confidence='verified' يتطلب ≥ 2 مصدراً مستقلاً في entity_sources (حالة اختبار إلزامية)
+
+-- ===== قواميس =====
+CREATE TABLE ref.param_dictionary (
+  param_name text NOT NULL, scope_etld1 text NOT NULL DEFAULT '*',
+  meaning_code text NOT NULL, data_category text NOT NULL,
+  source text NOT NULL,                       -- كل صف له مصدر. غير ذلك يبقى «غير مصنّف»
+  PRIMARY KEY (param_name, scope_etld1));
+CREATE TABLE ref.known_identifier_names (
+  kind text NOT NULL CHECK (kind IN ('cookie','param','storage')),
+  name_pattern text NOT NULL, class ref.identifier_class NOT NULL,
+  entity_slug text, source text NOT NULL,
+  PRIMARY KEY (kind, name_pattern));
+
+-- ===== الطبقة التنظيمية (I3): الإدخال يدوي من النصوص الرسمية =====
+CREATE TABLE ref.legal_topics (topic_id text PRIMARY KEY, label_ar text NOT NULL, description_ar text);
+CREATE TABLE ref.legal_refs (
+  legal_ref_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  law_name text NOT NULL, article_ref text NOT NULL,
+  topic_id text NOT NULL REFERENCES ref.legal_topics,
+  official_text_excerpt text NOT NULL,
+  source_url text NOT NULL CHECK (source_url ~ '^https://'),
+  verified_by text NOT NULL, verified_at date NOT NULL,
+  applicability_note text, superseded_by uuid REFERENCES ref.legal_refs);
+CREATE TABLE ref.topic_map (
+  pattern_kind text NOT NULL CHECK (pattern_kind IN ('claim_type','event_pattern','observation_type')),
+  pattern_code text NOT NULL, topic_id text NOT NULL REFERENCES ref.legal_topics,
+  PRIMARY KEY (pattern_kind, pattern_code, topic_id));
+```
+
+### 4.5.3 الهجرة 0002: النواة (`core`)
+
+```sql
+CREATE TABLE core.users (
+  user_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  login text UNIQUE NOT NULL, role text NOT NULL CHECK (role IN ('admin','reviewer','api_client')),
+  created_at timestamptz NOT NULL DEFAULT now());
+
+CREATE TABLE core.authorized_domains (        -- SEC-06: القائمة المصرَّح بها أثناء العرض
+  etld1 text PRIMARY KEY, basis text NOT NULL, authorized_by text NOT NULL,
+  expires_at timestamptz);
+
+CREATE TABLE core.targets (
+  target_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  normalized_origin text UNIQUE NOT NULL, etld1 text NOT NULL,
+  is_self boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());
+
+CREATE TABLE core.audits (
+  audit_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  target_id uuid NOT NULL REFERENCES core.targets,
+  owner_id uuid REFERENCES core.users,                         -- فارغ الآن، يُستخدم في R4 (RLS)
+  source text NOT NULL CHECK (source IN ('web','lens','api','ci_self_check')),
+  mode text NOT NULL CHECK (mode IN ('live','lab')),
+  status ref.audit_status NOT NULL DEFAULT 'queued',
+  failure_code text,
+  authorization_ack jsonb NOT NULL,                            -- {text_version, accepted_at, requester_hash}
+  scan_profile jsonb NOT NULL,
+  vantage_pool text NOT NULL DEFAULT 'sa',
+  allow_fallback_vantage boolean NOT NULL DEFAULT false,
+  vantage_country char(2),                                     -- يُملأ من التحقق الفعلي
+  comparison_group_id uuid,                                    -- R4
+  replay_of_audit_id uuid REFERENCES core.audits,              -- EVD-08
+  taxonomy_version text NOT NULL REFERENCES ref.taxonomy_versions,
+  ruleset_version text NOT NULL, prompt_set_version text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  started_at timestamptz, finished_at timestamptz,
+  evidence_sealed_at timestamptz, evidence_seal_hash bytea CHECK (octet_length(evidence_seal_hash)=32),
+  result_sealed_at timestamptz,   result_seal_hash   bytea CHECK (octet_length(result_seal_hash)=32),
+  CHECK ((evidence_sealed_at IS NULL) = (evidence_seal_hash IS NULL)),
+  CHECK ((result_sealed_at IS NULL)   = (result_seal_hash IS NULL)),
+  CHECK (mode='live' OR source IN ('ci_self_check','api','web')));
+CREATE INDEX ON core.audits (target_id, created_at DESC);
+CREATE INDEX ON core.audits (status) WHERE status IN ('queued','running');
+CREATE INDEX ON core.audits (comparison_group_id) WHERE comparison_group_id IS NOT NULL;
+
+CREATE TABLE core.audit_stages (
+  audit_id uuid NOT NULL REFERENCES core.audits, stage text NOT NULL,
+  status text NOT NULL CHECK (status IN ('pending','running','succeeded','degraded','failed')),
+  started_at timestamptz, finished_at timestamptz, error jsonb,
+  PRIMARY KEY (audit_id, stage));
+
+CREATE TABLE ops.audit_secrets (               -- مفتاح البصمة. يُحذف عند ختم الأدلة
+  audit_id uuid PRIMARY KEY REFERENCES core.audits, fp_key bytea NOT NULL);
+
+-- لقطة الجهات المستخدمة (قابلة لإعادة التشغيل حتى لو تغيّر السجل لاحقاً)
+CREATE TABLE core.audit_entities (
+  audit_entity_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  audit_id uuid NOT NULL REFERENCES core.audits, etld1 text NOT NULL,
+  registry_entity_id uuid REFERENCES ref.entities,
+  confidence ref.entity_conf NOT NULL,
+  resolution_basis text NOT NULL,              -- registry | intersection | llm_suggestion | none
+  snapshot jsonb NOT NULL,                     -- نسخة الصف + المصادر + الترخيص وقت الفحص
+  llm_suggestion jsonb,                        -- ENT-06: لا يرفع الثقة فوق inferred
+  geo_indicator jsonb,                         -- ENT-08 (R3): طبقتان مع الأساس ودرجة الثقة
+  UNIQUE (audit_id, etld1),
+  CHECK (llm_suggestion IS NULL OR confidence IN ('inferred','unknown')));
+
+-- التحليل المشتق للأحداث
+CREATE TABLE core.event_analysis (
+  event_id bigint PRIMARY KEY,                 -- FK إلى evid.events تُضاف في 0003
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  party_relation ref.party_relation NOT NULL,
+  audit_entity_id bigint REFERENCES core.audit_entities,
+  evidence_level smallint CHECK (evidence_level BETWEEN 0 AND 3),   -- NULL = client_blocked
+  level_reasons text[] NOT NULL DEFAULT '{}',
+  data_categories text[] NOT NULL DEFAULT '{}',
+  ruleset_version text NOT NULL);
+CREATE INDEX ON core.event_analysis (audit_id, audit_entity_id);
+CREATE INDEX ON core.event_analysis (audit_id, evidence_level);
+
+CREATE TABLE core.identifier_findings (
+  vo_id bigint PRIMARY KEY,                    -- FK إلى evid.value_observations
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  identifier_class ref.identifier_class NOT NULL,
+  detection text[] NOT NULL CHECK (cardinality(detection) >= 1),  -- known_name | two_session | entropy | cross_domain
+  cluster_fp bytea,                            -- لكشف المزامنة بين النطاقات
+  detail jsonb NOT NULL DEFAULT '{}', ruleset_version text NOT NULL);
+CREATE INDEX ON core.identifier_findings (audit_id, cluster_fp);
+
+-- مشتقات النص
+CREATE TABLE core.document_norms (
+  document_id uuid NOT NULL, norm_version text NOT NULL,
+  text_norm text NOT NULL, offset_map_z bytea NOT NULL,       -- مصفوفة إزاحات مضغوطة
+  PRIMARY KEY (document_id, norm_version));
+
+CREATE TABLE core.claims (
+  claim_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  document_id uuid NOT NULL,                   -- FK إلى evid.documents تُضاف في 0003
+  seq int NOT NULL, section_path text[],
+  quote_text text NOT NULL, span_start int NOT NULL, span_end int NOT NULL,
+  quote_method text NOT NULL CHECK (quote_method IN ('exact','normalized_exact','fuzzy_located')),
+  quote_match_ratio real,
+  language text NOT NULL CHECK (language IN ('ar','en','mixed')),
+  claim_type text NOT NULL,
+  polarity text NOT NULL CHECK (polarity IN ('negative','affirmative')),
+  modality text NOT NULL CHECK (modality IN ('COMMITMENT','PRACTICE','PERMISSION','POSSIBILITY')),
+  taxonomy_version text NOT NULL REFERENCES ref.taxonomy_versions,
+  actions text[] NOT NULL, data_categories text[] NOT NULL,
+  data_scope text NOT NULL CHECK (data_scope IN ('stated','implied_all_user_data')),
+  recipient_types text[] NOT NULL DEFAULT '{}',
+  recipient_scope text CHECK (recipient_scope IN ('named','category','unspecified')),
+  recipient_named text[] NOT NULL DEFAULT '{}',
+  purposes text[] NOT NULL DEFAULT '{}', purpose_bound boolean NOT NULL DEFAULT false,
+  condition_type text NOT NULL, condition_text text, condition_span int4range,
+  exceptions jsonb NOT NULL DEFAULT '[]', applies_to text,
+  vagueness_flags text[] NOT NULL DEFAULT '{}',
+  verifiability ref.verif_class NOT NULL, verifiability_reason text NOT NULL,
+  extraction jsonb NOT NULL,                   -- {model, prompt_version, llm_confidence, llm_call_id}
+  CHECK (span_end > span_start),
+  CHECK (ref.codes_valid(taxonomy_version,'action',actions)),
+  CHECK (ref.codes_valid(taxonomy_version,'data_category',data_categories)),
+  CHECK (ref.codes_valid(taxonomy_version,'recipient_type',recipient_types)),
+  CHECK (ref.codes_valid(taxonomy_version,'purpose',purposes)),
+  CHECK (ref.codes_valid(taxonomy_version,'vagueness',vagueness_flags)),
+  CHECK (ref.codes_valid(taxonomy_version,'condition',ARRAY[condition_type])),
+  UNIQUE (audit_id, document_id, seq));
+CREATE INDEX ON core.claims (audit_id, verifiability);
+CREATE INDEX ON core.claims (audit_id) WHERE purpose_bound;
+CREATE INDEX claims_data_gin ON core.claims USING gin (data_categories);
+
+CREATE TABLE core.claim_predicates (
+  claim_id uuid NOT NULL REFERENCES core.claims, ord smallint NOT NULL,
+  predicate_id text NOT NULL, params jsonb NOT NULL DEFAULT '{}',
+  PRIMARY KEY (claim_id, ord));
+
+CREATE TABLE core.dropped_claims (             -- quote_invalid: تُسقط وتُسجَّل (I2)
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  audit_id uuid NOT NULL REFERENCES core.audits, llm_call_id bigint,
+  raw jsonb NOT NULL, reason text NOT NULL);
+
+CREATE TABLE core.contradictions (
+  contradiction_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  type text NOT NULL CHECK (type IN ('POLARITY','SCOPE','PURPOSE','RETENTION','CROSS_DOC','CROSS_LANG')),
+  claim_a uuid NOT NULL REFERENCES core.claims, claim_b uuid NOT NULL REFERENCES core.claims,
+  method text NOT NULL CHECK (method IN ('rule','llm','rule+llm')), detail jsonb NOT NULL,
+  CHECK (claim_a <> claim_b));
+
+CREATE TABLE core.matches (                    -- العلاقات الذرّية (دخل للبوابة وليست حكماً)
+  match_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  claim_id uuid REFERENCES core.claims, audit_entity_id bigint REFERENCES core.audit_entities,
+  consent_state ref.consent_state,
+  relation text NOT NULL CHECK (relation IN ('CONTRADICTS','COVERED_BY','EXCEEDS','UNRELATED','INDETERMINATE')),
+  method text NOT NULL CHECK (method IN ('rule','llm')),
+  detail jsonb NOT NULL, llm_call_id bigint,
+  CHECK (claim_id IS NOT NULL OR audit_entity_id IS NOT NULL));
+CREATE INDEX ON core.matches (audit_id, claim_id);
+
+CREATE TABLE core.verdicts (
+  verdict_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  direction text NOT NULL CHECK (direction IN ('forward','reverse')),
+  claim_id uuid REFERENCES core.claims,
+  audit_entity_id bigint REFERENCES core.audit_entities,
+  verdict ref.verdict_kind NOT NULL,
+  ceiling ref.verdict_ceiling NOT NULL,
+  llm_proposed ref.verdict_kind,
+  -- حقائق البوابة كما سجّلتها قرينة
+  g_quote_verified boolean, g_max_evidence_level smallint,
+  g_entity_confidence ref.entity_conf, g_condition_satisfied boolean,
+  g_exceptions_ruled_out boolean, g_runs_reproduced smallint,
+  g_purpose_bound boolean, g_purpose_attribution smallint, g_verifiability ref.verif_class,
+  unmet_conditions text[] NOT NULL DEFAULT '{}',               -- EVD-06
+  limitations text[] NOT NULL,                                 -- I5
+  gate_trace jsonb NOT NULL, rules_version text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((direction='forward' AND claim_id IS NOT NULL)
+      OR (direction='reverse' AND audit_entity_id IS NOT NULL AND claim_id IS NULL)),
+  CONSTRAINT i5_limitations CHECK (cardinality(limitations) >= 1),
+  -- I1 + I4 + I13 + I16 كقيد في قاعدة البيانات. لاحظ IS TRUE: NULL في CHECK «ينجح» افتراضياً!
+  CONSTRAINT i1_direct CHECK (verdict <> 'direct_contradiction' OR (
+      direction='forward' AND ceiling='direct' AND g_quote_verified
+      AND g_max_evidence_level >= 2 AND g_entity_confidence IN ('documented','verified')
+      AND g_condition_satisfied AND g_exceptions_ruled_out AND g_runs_reproduced >= 2
+      AND g_verifiability IN ('A','B') AND cardinality(unmet_conditions)=0
+      AND (NOT g_purpose_bound OR g_purpose_attribution = 2)) IS TRUE),
+  CONSTRAINT potential_gate CHECK (verdict <> 'potential_inconsistency' OR (
+      direction='forward' AND ceiling >= 'potential' AND g_quote_verified
+      AND g_max_evidence_level >= 2 AND g_entity_confidence IN ('documented','verified')
+      AND g_verifiability IN ('A','B')) IS TRUE),
+  CONSTRAINT i13_consistent CHECK (verdict <> 'consistent' OR g_verifiability IN ('A','B')),
+  CONSTRAINT missing_gate CHECK (verdict <> 'missing_disclosure' OR (
+      direction='reverse' AND g_max_evidence_level >= 1
+      AND g_entity_confidence IN ('documented','verified')) IS TRUE));
+CREATE UNIQUE INDEX verdict_one_per_claim  ON core.verdicts (audit_id, claim_id) WHERE direction='forward';
+CREATE UNIQUE INDEX verdict_one_per_entity ON core.verdicts (audit_id, audit_entity_id) WHERE direction='reverse';
+CREATE INDEX ON core.verdicts (audit_id, verdict);
+
+CREATE TABLE core.verdict_evidence (
+  verdict_id uuid NOT NULL REFERENCES core.verdicts,
+  event_id bigint NOT NULL,                    -- FK إلى evid.events في 0003
+  role text NOT NULL CHECK (role IN ('supporting','reproduction','counter')),
+  PRIMARY KEY (verdict_id, event_id, role));
+
+CREATE TABLE core.verdict_legal_refs (         -- الطبقة 3: لقطة المقتطف الرسمي
+  verdict_id uuid NOT NULL REFERENCES core.verdicts, legal_ref_id uuid NOT NULL REFERENCES ref.legal_refs,
+  topic_id text NOT NULL, excerpt_snapshot text NOT NULL,
+  PRIMARY KEY (verdict_id, legal_ref_id));
+
+CREATE TABLE core.human_reviews (              -- يضيف سجلاً ولا يعدّل الحكم
+  review_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  verdict_id uuid NOT NULL REFERENCES core.verdicts,
+  state text NOT NULL CHECK (state IN ('confirmed','rejected','amended')),
+  comment text, amended_note text,
+  reviewer_id uuid NOT NULL REFERENCES core.users, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX ON core.human_reviews (verdict_id, created_at DESC);
+
+CREATE TABLE core.observations (               -- I18: لا مفتاح خارجي منها إلى verdicts/matches وبالعكس
+  observation_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  type text NOT NULL, payload jsonb NOT NULL,
+  limitations text[] NOT NULL DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX ON core.observations (audit_id, type);
+
+CREATE TABLE core.coverage (                   -- كسور وليست درجة مركّبة
+  audit_id uuid PRIMARY KEY REFERENCES core.audits, formula_version text NOT NULL,
+  claim_num int NOT NULL, claim_den int NOT NULL,
+  event_num int NOT NULL, event_den int NOT NULL,
+  identity_num int NOT NULL, identity_den int NOT NULL);
+
+CREATE TABLE core.graph_nodes (
+  node_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  kind text NOT NULL CHECK (kind IN ('claim','event','entity','session','document','verdict',
+                                     'artifact','legal_ref','limitation','observation')),
+  ref_id text NOT NULL, label text,
+  UNIQUE (audit_id, kind, ref_id));
+CREATE TABLE core.graph_edges (
+  edge_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  src uuid NOT NULL REFERENCES core.graph_nodes, dst uuid NOT NULL REFERENCES core.graph_nodes,
+  type text NOT NULL CHECK (type IN ('QUOTED_FROM','OBSERVED_IN','SENT_TO','INITIATED_BY','IDENTIFIED_AS',
+        'SUPPORTS','CONTRADICTS','COVERED_BY','LIMITED_BY','RELEVANT_TO','REPRODUCED_IN')),
+  props jsonb NOT NULL DEFAULT '{}',
+  UNIQUE (audit_id, src, dst, type));
+CREATE INDEX ON core.graph_edges (audit_id, src, type);
+CREATE INDEX ON core.graph_edges (audit_id, dst, type);
+-- اختبار: لا حافة SUPPORTS/CONTRADICTS مصدرها عقدة observation (I18)
+
+CREATE TABLE core.manifests (
+  audit_id uuid PRIMARY KEY REFERENCES core.audits,
+  manifest jsonb NOT NULL, manifest_sha256 bytea NOT NULL CHECK (octet_length(manifest_sha256)=32));
+CREATE TABLE core.reports (
+  report_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  audit_id uuid NOT NULL REFERENCES core.audits,
+  format text NOT NULL CHECK (format IN ('json','html','pdf','bundle')),
+  storage_key text NOT NULL, sha256 bytea NOT NULL, template_version text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now());
+```
+
+### 4.5.4 الهجرة 0003: الأدلة (`evid`) والسجل المتسلسل
+
+**قاعدة عامة:** كل جدول في `evid.*` فيه `audit_id` و`row_hash bytea` (32 بايت) يحسبه خدمة الإدخال. يُحسب من الأعمدة **الدلالية** (لا المفاتيح البديلة) بترميز قانوني (مجموعة جزئية من RFC 8785: ترتيب المفاتيح، لا مسافات، UTF-8، أعداد صحيحة فقط) مع فاصل نطاق `"tibyan/v1/<table>\n"`.
+
+```sql
+CREATE TABLE evid.documents (
+  document_id uuid PRIMARY KEY, audit_id uuid NOT NULL REFERENCES core.audits,
+  kind text NOT NULL CHECK (kind IN ('privacy_policy','cookie_policy','other')),
+  source text NOT NULL CHECK (source IN ('auto_discovered','user_url','user_text','lens')),
+  url text, final_url text, fetched_at timestamptz NOT NULL, http_status int, content_type text,
+  lang text NOT NULL CHECK (lang IN ('ar','en','mixed','other')),
+  extraction_method text NOT NULL, node_id uuid,
+  sha256_raw bytea, raw_artifact_id uuid,
+  text_original text NOT NULL, sha256_text bytea NOT NULL,
+  row_hash bytea NOT NULL CHECK (octet_length(row_hash)=32),
+  CONSTRAINT text_hash_matches CHECK (sha256_text = sha256(convert_to(text_original,'UTF8'))),
+  UNIQUE (document_id, audit_id));
+
+CREATE TABLE evid.sessions (
+  session_id uuid PRIMARY KEY, audit_id uuid NOT NULL REFERENCES core.audits,
+  job_id uuid NOT NULL, node_id uuid NOT NULL,
+  flow text NOT NULL CHECK (flow IN ('baseline','reject','accept','partial')),
+  repetition_no smallint NOT NULL DEFAULT 1,
+  profile_id text NOT NULL, browser_version text NOT NULL, user_agent text NOT NULL,
+  started_at timestamptz NOT NULL, ended_at timestamptz,
+  status text NOT NULL CHECK (status IN ('captured','failed')), failure_code text,
+  banner_outcome text NOT NULL, banner_info jsonb NOT NULL DEFAULT '{}',
+  zero_window_start_ms int NOT NULL DEFAULT 0, zero_window_end_ms int,
+  input_actions_in_zero_window int NOT NULL DEFAULT 0,
+  egress_country char(2), egress_asn int,
+  row_hash bytea NOT NULL CHECK (octet_length(row_hash)=32),
+  CONSTRAINT i14_zero_window CHECK (input_actions_in_zero_window = 0),
+  UNIQUE (session_id, audit_id), UNIQUE (audit_id, flow, repetition_no));
+
+CREATE TABLE evid.events (
+  event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  audit_id uuid NOT NULL, session_id uuid NOT NULL,
+  seq int NOT NULL,                            -- يعيّنه الوكيل، وهو جزء من row_hash (event_id ليس كذلك)
+  t_ms int NOT NULL CHECK (t_ms >= 0),
+  consent_state ref.consent_state NOT NULL,
+  in_zero_window boolean NOT NULL,
+  trigger_kind text NOT NULL,
+  interaction_level text NOT NULL CHECK (interaction_level IN ('none','passive','active')),
+  type ref.event_type NOT NULL, method text, resource_type text,
+  url_scheme text, target_host text NOT NULL, target_etld1 text NOT NULL,
+  path_redacted text, query_param_names text[] NOT NULL DEFAULT '{}',
+  remote_ip inet, cname_chain text[],
+  initiator_chain jsonb NOT NULL DEFAULT '[]',
+  payload_status text NOT NULL CHECK (payload_status IN ('readable','unreadable','not_captured','blocked')),
+  body_field_names text[] NOT NULL DEFAULT '{}',
+  client_blocked boolean NOT NULL DEFAULT false,
+  detail jsonb NOT NULL DEFAULT '{}',
+  row_hash bytea NOT NULL CHECK (octet_length(row_hash)=32),
+  FOREIGN KEY (session_id, audit_id) REFERENCES evid.sessions (session_id, audit_id),
+  CONSTRAINT zero_window_no_active CHECK (NOT in_zero_window OR interaction_level <> 'active'),
+  UNIQUE (session_id, seq));
+CREATE INDEX ON evid.events (audit_id, target_etld1);
+CREATE INDEX ON evid.events (audit_id, consent_state, type);
+CREATE INDEX ON evid.events (session_id, t_ms);
+CREATE INDEX ON evid.events (audit_id) WHERE in_zero_window;         -- الخروج الصامت
+
+CREATE TABLE evid.value_observations (         -- كوكيز/تخزين/معاملات: سمات فقط، لا قيم (I7)
+  vo_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  audit_id uuid NOT NULL, session_id uuid NOT NULL,
+  source_kind text NOT NULL CHECK (source_kind IN ('request_query','request_header','request_body',
+      'response_set_cookie','cookie_jar','local_storage','session_storage')),
+  event_id bigint REFERENCES evid.events, snapshot_label text, seq int NOT NULL,
+  name text NOT NULL, scope_host text,
+  value_fp bytea NOT NULL CHECK (octet_length(value_fp)=16),
+  value_len int NOT NULL, entropy_millibits int NOT NULL, charset_class text NOT NULL,
+  attrs jsonb NOT NULL DEFAULT '{}',           -- domain/path/secure/httponly/samesite/expires
+  row_hash bytea NOT NULL CHECK (octet_length(row_hash)=32),
+  FOREIGN KEY (session_id, audit_id) REFERENCES evid.sessions (session_id, audit_id),
+  UNIQUE (session_id, seq));
+CREATE INDEX ON evid.value_observations (audit_id, value_fp);        -- اختبار الجلستين والمزامنة
+CREATE INDEX ON evid.value_observations (event_id);
+CREATE VIEW evid.v_cookies AS SELECT * FROM evid.value_observations WHERE source_kind IN ('response_set_cookie','cookie_jar');
+CREATE VIEW evid.v_storage_items AS SELECT * FROM evid.value_observations WHERE source_kind IN ('local_storage','session_storage');
+
+CREATE TABLE evid.input_actions (              -- البرهان على I14: كل إدخال صنعناه
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  audit_id uuid NOT NULL, session_id uuid NOT NULL, seq int NOT NULL, t_ms int NOT NULL,
+  kind text NOT NULL, target_desc text,
+  row_hash bytea NOT NULL CHECK (octet_length(row_hash)=32),
+  FOREIGN KEY (session_id, audit_id) REFERENCES evid.sessions (session_id, audit_id),
+  UNIQUE (session_id, seq));
+
+CREATE TABLE evid.artifacts (
+  artifact_id uuid PRIMARY KEY, audit_id uuid NOT NULL REFERENCES core.audits, session_id uuid,
+  kind text NOT NULL CHECK (kind IN ('har_redacted','screenshot','dom_snapshot','policy_html','consent_ui_snapshot')),
+  storage_backend text NOT NULL, storage_key text NOT NULL,
+  sha256 bytea NOT NULL CHECK (octet_length(sha256)=32), size_bytes bigint NOT NULL, media_type text NOT NULL,
+  row_hash bytea NOT NULL CHECK (octet_length(row_hash)=32));
+CREATE TABLE evid.artifact_lifecycle (         -- الحالة تتغير هنا لا في artifacts
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, artifact_id uuid NOT NULL REFERENCES evid.artifacts,
+  action text NOT NULL CHECK (action IN ('created','verified','body_deleted','legal_takedown')),
+  reason text, actor text NOT NULL, at timestamptz NOT NULL DEFAULT now());
+
+CREATE TABLE evid.capture_receipts (
+  job_id uuid PRIMARY KEY, audit_id uuid NOT NULL REFERENCES core.audits, node_id uuid NOT NULL,
+  bundle_sha256 bytea NOT NULL, signature bytea NOT NULL, key_id text NOT NULL,
+  received_at timestamptz NOT NULL DEFAULT now(),
+  row_hash bytea NOT NULL CHECK (octet_length(row_hash)=32));
+
+-- R3: evid.lens_submissions / evid.lens_events — جداول منفصلة بنيوياً عن events (I11):
+--     قرينة لا تقرأ منها عند حساب الحقائق للبوابة، وتُعرض بجانب الحكم فقط.
+
+-- ===== السجل المتسلسل =====
+CREATE TABLE evid.chain_heads (audit_id uuid PRIMARY KEY REFERENCES core.audits, last_seq bigint NOT NULL, last_hash bytea NOT NULL);
+CREATE TABLE evid.ledger (
+  audit_id uuid NOT NULL REFERENCES core.audits, seq bigint NOT NULL,
+  record_kind text NOT NULL, record_ref text NOT NULL,
+  record_hash bytea NOT NULL CHECK (octet_length(record_hash)=32),
+  prev_hash   bytea NOT NULL CHECK (octet_length(prev_hash)=32),
+  chain_hash  bytea NOT NULL CHECK (octet_length(chain_hash)=32),
+  appended_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (audit_id, seq));
+
+-- روابط التبعية المؤجّلة من 0002
+ALTER TABLE core.event_analysis ADD FOREIGN KEY (event_id) REFERENCES evid.events;
+ALTER TABLE core.identifier_findings ADD FOREIGN KEY (vo_id) REFERENCES evid.value_observations;
+ALTER TABLE core.claims ADD FOREIGN KEY (document_id, audit_id) REFERENCES evid.documents (document_id, audit_id);
+ALTER TABLE core.verdict_evidence ADD FOREIGN KEY (event_id) REFERENCES evid.events;
+```
+
+### 4.5.5 دوال وtriggers: السلسلة والختم وعدم التعديل
+
+```sql
+-- ===== (أ) منع التعديل/الحذف/التفريغ =====
+CREATE FUNCTION ops.forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION '%.% is append-only: % blocked', TG_TABLE_SCHEMA, TG_TABLE_NAME, TG_OP
+    USING ERRCODE = '42501';
+END $$;
+-- يُطبَّق على كل جدول في evid.* ، وعلى ledger وكل جداول core المشتقّة وref.taxonomy_terms:
+-- CREATE TRIGGER trg_no_mut   BEFORE UPDATE OR DELETE ON <tbl> FOR EACH ROW       EXECUTE FUNCTION ops.forbid_mutation();
+-- CREATE TRIGGER trg_no_trunc BEFORE TRUNCATE         ON <tbl> FOR EACH STATEMENT EXECUTE FUNCTION ops.forbid_mutation();
+-- (يُنشأ بحلقة في الهجرة، واختبار يتأكد من وجود الاثنين لكل جدول في القائمة.)
+
+-- ===== (ب) رفض الإدراج بعد الختم =====
+CREATE FUNCTION evid.guard_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE sealed timestamptz;
+BEGIN
+  SELECT evidence_sealed_at INTO sealed FROM core.audits WHERE audit_id = NEW.audit_id;
+  IF sealed IS NOT NULL THEN
+    RAISE EXCEPTION 'evidence for audit % is sealed', NEW.audit_id USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END $$;
+-- BEFORE INSERT على كل جداول evid.* (عدا ledger/chain_heads/artifact_lifecycle).
+-- وما يشبهه core.guard_insert() لجداول core المشتقة: يفحص result_sealed_at.
+
+-- ===== (ج) I14: لا إدخال اصطناعي داخل نافذة الصمت =====
+CREATE FUNCTION evid.guard_input_action() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE w int;
+BEGIN
+  SELECT zero_window_end_ms INTO w FROM evid.sessions WHERE session_id = NEW.session_id;
+  IF w IS NOT NULL AND NEW.t_ms < w THEN
+    RAISE EXCEPTION 'input action inside zero-action window (I14)' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- ===== (د) التحقق من الاقتباس داخل قاعدة البيانات (I2) =====
+CREATE FUNCTION core.verify_claim_quote() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE t text;
+BEGIN
+  SELECT text_original INTO t FROM evid.documents WHERE document_id = NEW.document_id;
+  IF t IS NULL OR substr(t, NEW.span_start + 1, NEW.span_end - NEW.span_start) IS DISTINCT FROM NEW.quote_text THEN
+    RAISE EXCEPTION 'claim quote does not match document span (I2)' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_claim_quote BEFORE INSERT ON core.claims
+  FOR EACH ROW EXECUTE FUNCTION core.verify_claim_quote();
+-- المطابقة التقريبية تُستخدم لتحديد الموضع فقط. المخزَّن دائماً الجزء الأصلي الحرفي.
+
+-- ===== (هـ) إلحاق السجل المتسلسل =====
+CREATE FUNCTION evid.append_ledger() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, evid AS $$
+DECLARE h evid.chain_heads%ROWTYPE; s bigint; c bytea;
+BEGIN
+  INSERT INTO evid.chain_heads(audit_id, last_seq, last_hash)
+  VALUES (NEW.audit_id, 0, sha256(convert_to('tibyan-genesis:' || NEW.audit_id::text, 'UTF8')))
+  ON CONFLICT (audit_id) DO NOTHING;
+  SELECT * INTO h FROM evid.chain_heads WHERE audit_id = NEW.audit_id FOR UPDATE;   -- تسلسل لكل مراجعة
+  s := h.last_seq + 1;
+  c := sha256(h.last_hash || NEW.row_hash);
+  INSERT INTO evid.ledger(audit_id, seq, record_kind, record_ref, record_hash, prev_hash, chain_hash)
+  VALUES (NEW.audit_id, s, TG_TABLE_NAME, to_jsonb(NEW) ->> TG_ARGV[0], NEW.row_hash, h.last_hash, c);
+  UPDATE evid.chain_heads SET last_seq = s, last_hash = c WHERE audit_id = NEW.audit_id;
+  RETURN NULL;
+END $$;
+-- AFTER INSERT ... EXECUTE FUNCTION evid.append_ledger('<عمود المرجع>')   على كل جدول دليل:
+--   documents('document_id') sessions('session_id') events('event_id') value_observations('vo_id')
+--   input_actions('id') artifacts('artifact_id') capture_receipts('job_id')
+
+-- ===== (و) الختم والتحقق =====
+CREATE FUNCTION evid.seal_evidence(p_audit uuid) RETURNS bytea LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, evid, core, ops AS $$
+DECLARE h bytea;
+BEGIN
+  PERFORM 1 FROM core.audits WHERE audit_id = p_audit AND evidence_sealed_at IS NULL FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'audit missing or already sealed'; END IF;
+  SELECT last_hash INTO h FROM evid.chain_heads WHERE audit_id = p_audit;
+  IF h IS NULL THEN RAISE EXCEPTION 'no evidence to seal'; END IF;
+  UPDATE core.audits SET evidence_sealed_at = now(), evidence_seal_hash = h WHERE audit_id = p_audit;
+  DELETE FROM ops.audit_secrets WHERE audit_id = p_audit;       -- لا يمكن بعدها تخمين القيم من البصمات
+  RETURN h;
+END $$;
+
+CREATE FUNCTION evid.verify_chain(p_audit uuid) RETURNS TABLE (ok boolean, first_bad_seq bigint)
+LANGUAGE sql STABLE AS $$
+  WITH l AS (
+    SELECT seq, record_hash, prev_hash, chain_hash,
+           lag(chain_hash) OVER (ORDER BY seq) AS prev_actual,
+           row_number() OVER (ORDER BY seq) AS rn
+    FROM evid.ledger WHERE audit_id = p_audit),
+  bad AS (
+    SELECT seq FROM l
+    WHERE chain_hash <> sha256(prev_hash || record_hash)
+       OR seq <> rn                                                       -- فجوة في التسلسل
+       OR prev_hash <> COALESCE(prev_actual, sha256(convert_to('tibyan-genesis:'||p_audit::text,'UTF8')))
+    ORDER BY seq LIMIT 1)
+  SELECT NOT EXISTS (SELECT 1 FROM bad), (SELECT seq FROM bad) $$;
+```
+
+**حماية جدول `core.audits`:** trigger `BEFORE UPDATE` يسمح بتغيير `status/stage/…` ويرفض أي تعديل على حقول الختم بعد ضبطها، ويرفض أي تعديل عام بعد `result_sealed_at`. `DELETE` ممنوع دائماً.
+
+### 4.5.6 ما تضمنه السلسلة وما لا تضمنه (بصراحة)
+
+- **تضمن:** كشف أي تعديل لاحق على صف دليل أو حذفه أو إعادة ترتيبه أو إدخال صف في المنتصف، ما دام `evidence_seal_hash` معروفاً لدى الطرف المتحقق.
+- **لا تضمن:** منع مشغّل يملك صلاحية المالك من إعادة بناء السلسلة كاملة وختمها من جديد. لذلك يُحتاج **مرساة خارجية** (R4): نشر `evidence_seal_hash` في مكان لا يملكه المشغّل (مثل صفحة عامة موقَّتة)، لتصبح الأدلة غير قابلة للإنكار أمام الغير.
+- **المُتحقق دون اتصال:** حزمة التدقيق تحوي `ledger.jsonl` وسكربت `verify.py` ومواصفة الترميز القانوني. يعيد المتحقق حساب `row_hash` من المحتوى ثم السلسلة وصولاً إلى `evidence_seal_hash`. هذا هو معيار القبول AC-4.12.
+- **مسار المحو القانوني (Takedown):** دالة `ops.purge_audit(audit_id, reason, ticket)` وحدها تستطيع الحذف الفعلي، وتعمل لدور `tibyan_owner` حصراً، وتكتب في `ops.purge_log` (بدون محتوى). هذا ضروري لمخاطر القذف والطلبات الرسمية، ويظل استثناءً موثقاً وليس تعديلاً عادياً.
+
+### 4.5.7 الأدوار والصلاحيات
+
+| الدور | الصلاحيات |
+|---|---|
+| `tibyan_owner` | الهجرات و`purge_audit` فقط. لا يُستخدم في التشغيل. |
+| `tibyan_api` | `SELECT` على `core/ref/evid` (عدا `ops.audit_secrets` و`ops.llm_calls` الخام). `INSERT` على `core.targets/audits/audit_stages/human_reviews` و`ops.jobs`. لا `INSERT` على `evid.*`. |
+| `tibyan_worker` | `INSERT` على `core.*` المشتقة، و`UPDATE` على `ops.jobs/audits(status)/audit_stages`، و`EXECUTE evid.seal_evidence`، و`INSERT` على `evid.*` عبر خدمة الإدخال فقط. |
+| `tibyan_readonly` | `SELECT` على views محددة. |
+| العقدة/المولّد | **لا دور في قاعدة البيانات إطلاقاً.** |
+
+- لا أحد يملك `UPDATE/DELETE/TRUNCATE` على `evid.*` (`REVOKE` إضافة إلى الـ triggers = دفاع مزدوج).
+- جدول `ref.*` يُحدَّث عبر هجرات بيانات (seed) موقَّعة بإصدار، لا عبر التشغيل.
+- R4: Row-Level Security على `core.audits.owner_id` عند تعدد المستأجرين. العمود موجود الآن لتفادي الهجرة المؤلمة.
+
+### 4.5.8 جداول التشغيل (`ops`)
+
+```sql
+CREATE TABLE ops.nodes (
+  node_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text UNIQUE NOT NULL, role text NOT NULL CHECK (role IN ('scanner','renderer')),
+  pool text NOT NULL, vantage_country char(2), hosting_provider text, egress_asn int,
+  status text NOT NULL CHECK (status IN ('active','degraded','disabled')),
+  public_key bytea NOT NULL, key_id text NOT NULL,
+  capabilities jsonb NOT NULL DEFAULT '{}',    -- {lab_mode:false, chromium:"…", agent:"…"}
+  last_heartbeat_at timestamptz, last_vantage_check_at timestamptz);
+
+CREATE TYPE ops.job_status AS ENUM ('queued','running','succeeded','failed','canceled','dead');
+CREATE TABLE ops.jobs (
+  job_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  audit_id uuid REFERENCES core.audits,
+  queue text NOT NULL CHECK (queue IN ('pipeline','capture','render','maintenance')),
+  stage text NOT NULL, pool text NOT NULL DEFAULT 'any', group_key text,
+  status ops.job_status NOT NULL DEFAULT 'queued',
+  priority smallint NOT NULL DEFAULT 100,
+  payload jsonb NOT NULL,
+  attempts int NOT NULL DEFAULT 0, max_attempts int NOT NULL DEFAULT 3,
+  run_after timestamptz NOT NULL DEFAULT now(),
+  locked_by text, locked_at timestamptz, lease_expires_at timestamptz,
+  last_error jsonb, result_ref jsonb,
+  idempotency_key text UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now(), finished_at timestamptz,
+  CHECK ((status='running') = (locked_by IS NOT NULL)));
+CREATE INDEX jobs_claim ON ops.jobs (queue, pool, priority, run_after) WHERE status='queued';
+CREATE INDEX jobs_lease ON ops.jobs (lease_expires_at) WHERE status='running';
+CREATE INDEX jobs_audit ON ops.jobs (audit_id, stage);
+
+CREATE TABLE ops.audit_progress (              -- مصدر SSE
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  audit_id uuid NOT NULL REFERENCES core.audits, at timestamptz NOT NULL DEFAULT now(),
+  kind text NOT NULL CHECK (kind IN ('stage','session','observation','screenshot','limitation','done','error')),
+  data jsonb NOT NULL);
+CREATE INDEX ON ops.audit_progress (audit_id, id);
+
+CREATE TABLE ops.llm_calls (
+  call_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, audit_id uuid REFERENCES core.audits,
+  task text NOT NULL, provider text NOT NULL, model text NOT NULL, prompt_version text NOT NULL,
+  input_sha256 bytea NOT NULL, output_sha256 bytea, request_json jsonb, response_json jsonb,   -- للإعادة (I10)
+  tokens_in int, tokens_out int, latency_ms int, status text NOT NULL, cache_hit boolean NOT NULL DEFAULT false,
+  attempt smallint NOT NULL DEFAULT 1, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE ops.llm_cache (
+  cache_key bytea PRIMARY KEY, response_json jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+
+CREATE TABLE ops.audit_log (                   -- OPS-04: من فعل ماذا (append-only)
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(),
+  actor text NOT NULL, action text NOT NULL, subject text, detail jsonb NOT NULL DEFAULT '{}');
+CREATE TABLE ops.purge_log (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(),
+  audit_id uuid NOT NULL, reason text NOT NULL, ticket text NOT NULL, actor text NOT NULL);
+CREATE TABLE ops.retention_policies (kind text PRIMARY KEY, ttl_days int NOT NULL, action text NOT NULL); -- القيم في المرحلة 9
+CREATE TABLE ops.rate_events (key text NOT NULL, at timestamptz NOT NULL DEFAULT now());                  -- حدود المعدّل بدون Redis
+CREATE INDEX ON ops.rate_events (key, at);
+
+-- NOTIFY: المعرّفات فقط (حد الحمولة ≈ 8000 بايت)
+CREATE FUNCTION ops.notify_progress() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN PERFORM pg_notify('tibyan_progress', json_build_object('a',NEW.audit_id,'i',NEW.id)::text); RETURN NULL; END $$;
+CREATE TRIGGER trg_progress_notify AFTER INSERT ON ops.audit_progress
+  FOR EACH ROW EXECUTE FUNCTION ops.notify_progress();
+-- وبالمثل ops.notify_job() على ops.jobs ► قناة tibyan_jobs {queue,pool} لإيقاظ العمال.
+```
+
+### 4.5.9 اختبارات المخطط (إلزامية، على PostgreSQL حقيقي عبر Testcontainers)
+
+| الاختبار | يثبت |
+|---|---|
+| UPDATE/DELETE/TRUNCATE على كل جدول `evid.*` تفشل لكل دور | I9 |
+| تعديل صف بواسطة المالك مع تعطيل trigger ثم `verify_chain` يكشف أول سجل تالف | I9 |
+| إدراج في `evid.*` بعد `seal_evidence` يفشل | I9 |
+| `INSERT` verdict مباشر بحقائق ناقصة (جلسة واحدة، أو Inferred، أو فئة C، أو `NULL`) يفشل | I1، I4، I13، I16 |
+| `INSERT` verdict بلا `limitations` يفشل | I5 |
+| ادعاء بمقتبس لا يطابق النص الأصلي يفشل | I2 |
+| مسح `information_schema` عن أعمدة score/rating/grade/risk خارج قائمة السماح | I6 |
+| إدخال input action داخل نافذة الصمت يفشل | I14 |
+| لا FK/عمود بين `observations` وكل من `verdicts/matches/verdict_evidence` | I18 |
+| لا يوجد في `evid.value_observations` عمود يمكن أن يحمل قيمة خام | I7 |
+| صلاحيات كل دور كما في الجدول أعلاه (اختبار GRANT) | A6 |
+
+---
+
+## 4.6 الطابور على PostgreSQL
+
+### القرار: تنفيذ رقيق خاص (≈ 200 سطر) وليس Procrastinate
+أسبابي:
+1. العقدة والمولّد **لا يملكان اتصالاً بقاعدة البيانات**، فيجب أن يكون الطلب عبر بوابة الوكلاء. مكتبة تفترض أن العامل يتصل بقاعدة البيانات ستُستخدم جزئياً فقط.
+2. نحتاج `pool` للتوجيه حسب الموضع، وحقول `group_key` و`idempotency_key` المرتبطة بمنطق المراحل.
+3. المنطق صغير وقابل للاختبار تحت ضغط.
+
+**Procrastinate خيار مشروع** إن أردت تقليل الكود الخاص (يخص طابور `pipeline` وحده). لم أفحص حالة مشروعه الحالية، فيلزم التحقق قبل اعتماده. أبقيه بديلاً قابلاً للتبديل خلف واجهة `Queue` في `ports/`.
+
+### الاستعلام الأساسي
+
+```sql
+WITH next AS (
+  SELECT job_id FROM ops.jobs
+  WHERE status='queued' AND queue=$1 AND pool = ANY($2) AND run_after <= now()
+  ORDER BY priority, run_after, job_id
+  FOR UPDATE SKIP LOCKED LIMIT 1)
+UPDATE ops.jobs j
+SET status='running', attempts=j.attempts+1, locked_by=$3, locked_at=now(),
+    lease_expires_at=now()+$4::interval
+FROM next WHERE j.job_id=next.job_id
+RETURNING j.*;
+```
+
+### القواعد
+
+| الموضوع | التصميم |
+|---|---|
+| **العقد (lease)** | المهمة تُجدَّد بنبض (heartbeat) كل ثلث مدة العقد. انتهاء العقد يعيدها إلى `queued` عبر **reaper** (مهمة `maintenance` تعمل كل 30 ثانية بقفل `pg_try_advisory_lock` لضمان نسخة واحدة)، أو إلى `dead` عند استنفاد المحاولات. |
+| **السياج (fencing)** | الإنهاء `UPDATE … WHERE job_id=$1 AND locked_by=$2 AND attempts=$3`. عامل متأخر بعد إعادة الإسناد لا يستطيع إنهاء مهمة صارت لغيره. |
+| **الإنهاء الذري** | `complete()` في **معاملة واحدة**: كتابة مخرجات المرحلة + تحديث `audit_stages` + فحص الالتقاء + إدخال المهام التالية (`idempotency_key`) + صف `audit_progress`. |
+| **إعادة المحاولة** | تراجع أسّي مع تشويش (jitter). الأخطاء غير القابلة للإعادة (مخطط غير صالح، هدف محجوب) تذهب إلى `failed` فوراً. |
+| **الإيقاظ** | `LISTEN tibyan_jobs` مع استطلاع احتياطي كل 5 ثوانٍ. |
+| **التوجيه** | `capture` ⟵ `pool='sa'`. `pipeline`/`maintenance` ⟵ `any`. `render` ⟵ `pool='any'`. عقدة `sa` تطلب `pools=['sa']` فقط. |
+| **التزامن لكل هدف** | أقصى جلستين متزامنتين لنفس الهدف، تُفرض في استعلام الإسناد عبر شرط `NOT EXISTS (… running … same target …)`. |
+| **حدود الجلسة** | `statement_timeout` و`idle_in_transaction_session_timeout` لكل دور. |
+| **الاتصال** | قناة `LISTEN` تحتاج اتصالاً مخصصاً غير مجمَّع. إن استُخدم PgBouncer فبنمط session لقناة الاستماع. |
+
+### اختبارات الطابور (AC-4.5)
+- 8 عمال، 1000 مهمة: لا مهمة تُنفَّذ مرتين.
+- قتل عامل أثناء التنفيذ: تُستعاد المهمة بعد انتهاء العقد.
+- إنهاء متأخر من عامل قديم يُرفض (fencing).
+- فرعان يكتملان معاً: المهمة التالية تُنشأ مرة واحدة.
+
+---
+
+## 4.7 عقود الواجهات
+
+### 4.7.1 الأسس
+- `/api/v1`، JSON، أخطاء بصيغة `application/problem+json` (RFC 9457) مع `code` من قائمة مغلقة.
+- مخطط OpenAPI يُولَّد من Pydantic ويُحفظ في `packages/schemas/openapi.json`، ويُنتج منه TypeScript للويب والإضافة. اختبارات عقد في CI (مثل Schemathesis، يُتحقق من ملاءمته).
+- ترقيم بمؤشر (cursor). العناوين العربية الثابتة (حدود الاستنتاج، أسماء الأحكام) تأتي من الخادم كأكواد مع `label_ar`، فلا تتكرر في العملاء.
+- **لا حقل `score` أو `grade` في أي استجابة.**
+
+### 4.7.2 REST العام
+
+| Method + Path | الوصف | M |
+|---|---|---|
+| `POST /audits` | إنشاء مراجعة. يتطلب `authorization.accepted=true` و`Idempotency-Key`. يردّ 202. | R1 |
+| `GET /audits/{id}` | الحالة والمرحلة والنتيجة وعدّادات الأحكام (حسب النوع، لا مجموع) وهاشات الختم. | R1 |
+| `GET /audits/{id}/stream` | SSE (4.7.4). | R1 |
+| `GET /audits/{id}/report` | تقرير JSON بثلاث طبقات. | R1→R2 |
+| `GET /audits/{id}/zero-action-egress` | «ما خرج دون أي إجراء منك» (يظهر أولاً في التقرير). | R2 |
+| `GET /audits/{id}/claims` · `/verdicts` · `/verdicts/{vid}` | الادعاءات والأحكام، وتفصيل حكم (أدلة، شروط غير متحققة، حدود، مراجعة، صلة تنظيمية). | R1 |
+| `GET /audits/{id}/matrix` | مقارنة حالات الموافقة. | R2 |
+| `GET /audits/{id}/sessions` · `/events` · `/entities` | تصفح الأدلة (نطاق مرشَّح، cursor). | R2 |
+| `GET /audits/{id}/graph` | العقد والحواف. | R2 |
+| `GET /audits/{id}/observations` · `/coverage` · `/manifest` | الملاحظات والتغطية والمانيفست. | R2 |
+| `GET /audits/{id}/report.pdf` · `/bundle.zip` | الملفات. | R2 |
+| `GET /audits/{id}/integrity` | نتيجة `verify_chain` الحالية. | R2 |
+| `POST /audits/{id}/rerun` | إعادة فحص مرتبطة بالأصل. | R3 |
+| `POST /verdicts/{vid}/reviews` | مراجعة بشرية (دور reviewer). | R3 |
+| `GET /legal/topics` · `/legal/refs?topic=` | قراءة فقط. | R2 |
+| `POST /lens/submissions` | استقبال الإضافة (دليل مستخدم). | R1 (أساسي) → R3 |
+| `GET /healthz` · `/readyz` | صحة. | R0 |
+
+**طلب الإنشاء**
+```json
+POST /api/v1/audits
+Idempotency-Key: 6f0c…
+{
+  "url": "https://example.com",
+  "documents": {"policy_url": null, "policy_text": null},
+  "scan_profile": "sa_visitor_v1",
+  "allow_fallback_vantage": false,
+  "authorization": {"ack_version": "2025-1", "accepted": true}
+}
+```
+**الاستجابة (202)**
+```json
+{
+  "audit_id": "…", "status": "queued", "vantage_pool": "sa",
+  "links": {"self": "/api/v1/audits/…", "stream": "/api/v1/audits/…/stream", "report": "/api/v1/audits/…/report"}
+}
+```
+**أخطاء قائمة مغلقة (أمثلة):** `target_blocked` (403)، `authorization_required` (400)، `recent_audit_exists` (409 مع رابط)، `rate_limited` (429)، `no_scan_node_available` (503)، `lab_mode_disabled` (403).
+
+**تفصيل حكم (مقتطف، بلا أي درجة)**
+```json
+{
+  "verdict_id": "…", "verdict": "direct_contradiction", "label_ar": "تناقض مباشر",
+  "claim": {"quote": {"text_original": "…", "document_id": "…", "span": [1204, 1291]},
+            "verifiability": "A", "condition": "CONSENT_REQUIRED"},
+  "evidence": [{"event_id": 4411, "session_flow": "reject", "consent_state": "after_reject",
+                "entity": {"name": "…", "confidence": "documented"},
+                "evidence_level": 2, "initiator_chain": ["…"], "role": "supporting"}],
+  "unmet_conditions": [],
+  "limitations": [{"code": "server_side_unobservable", "label_ar": "…"}],
+  "human_review": {"state": "unreviewed"},
+  "regulatory_relevance": [{"topic": "consent", "refs": [{"law_name": "…", "article_ref": "…",
+                           "excerpt": "…", "source_url": "https://…", "verified_at": "…"}]}]
+}
+```
+
+**المصادقة والحماية:**
+- R1: مجهول مع حدود معدّل وإقرار التفويض. معرّفات المراجعة UUID عشوائية.
+- R3: جلسات للمراجعين والمشرفين.
+- R4: مفاتيح API.
+- الإضافة: رمز لكل تثبيت (عشوائي دوّار، بلا معلومات شخصية).
+- CORS مقيّد بأصل الويب وأصل الإضافة.
+- حد المعدّل بتجميع `ops.rate_events` (دون Redis)، بالإضافة إلى حدود التفويض والقائمة المصرَّح بها.
+
+### 4.7.3 عقد الإضافة (ملخّص، التفصيل في المرحلة 8)
+
+يستقبل `POST /lens/submissions`: `{policy_url, origin, observed_domains[], user_events_redacted[], extension_version, consent_ack}`. تُخزَّن في جداول `evid.lens_*` المنفصلة. عند توليد مراجعة كاملة منها تُنشأ **مراجعة جديدة بفحص نظيف**، وتُعرض أدلة المستخدم بجانبها بصفة «دليل مستخدم» (I11).
+
+### 4.7.4 عقد SSE
+
+```
+GET /api/v1/audits/{id}/stream
+Accept: text/event-stream          (+ Last-Event-ID للاستئناف)
+
+: heartbeat                         ← تعليق كل 15 ثانية
+id: 10231
+event: stage
+data: {"stage":"run_sessions","status":"running","at":"…"}
+
+id: 10232
+event: screenshot
+data: {"session_flow":"baseline","artifact_id":"…","t_ms":4200}
+
+id: 10240
+event: observation                  ← وصفي فقط، بلا أحكام
+data: {"type":"request_seen","host":"…","consent_state":"before","third_party":true}
+
+id: 10300
+event: limitation
+data: {"code":"banner_not_found","label_ar":"…"}
+
+id: 10412
+event: done
+data: {"outcome":"completed_with_limitations"}
+```
+
+| الموضوع | القرار |
+|---|---|
+| **الأنواع** | `stage`, `session`, `screenshot`, `observation`, `limitation`, `done`, `error`. |
+| **لا أحكام في البث** | الأحكام لا تُبث قبل اكتمال `gate`، حتى لا يرى المستخدم «تناقضاً مباشراً» قبل شروطه. ما يظهر حياً وصفي فقط. |
+| **الاستئناف** | `id` هو `ops.audit_progress.id`. عند `Last-Event-ID` يُرسل الخادم كل ما بعده ثم يتابع حياً. |
+| **عدم فقدان الأحداث** | الخادم يشترك أولاً في قناة الاستماع ثم يقرأ الأرشيف ثم يدمج مع إزالة التكرار حسب `id`. فلا فجوة بين القراءتين. |
+| **التنفيذ** | عملية API فيها اتصال `LISTEN` واحد على `tibyan_progress`، وسجل داخلي `audit_id ► مشتركون`. اتصالات SSE لا تحتجز اتصالات قاعدة بيانات. عند انقطاع قناة الاستماع تُعاد وتعمل مزامنة من الأرشيف. |
+| **البروكسي** | `X-Accel-Buffering: no`، تعطيل الضغط/التخزين المؤقت لهذا المسار، ومهلات طويلة. |
+| **الإغلاق** | بعد `done` أو `error` يغلق الخادم. ويحمي من اتصالات متأخرة بالتحقق من حالة المراجعة. |
+
+### 4.7.5 بوابة الوكلاء
+موصوفة في 4.4.7. عقودها JSON Schemas في `packages/schemas/agent/*.schema.json`، وكل حزمة التقاط تُتحقق منها في خدمة الإدخال **قبل** حساب `row_hash` أو الإدخال. أي انحراف يرفض الحزمة كلها (ذرّية).
+
+---
+
+## 4.8 تخزين الملفات (ArtifactStore)
+
+```python
+class ArtifactStore(Protocol):
+    async def put(self, key: str, stream: AsyncIterator[bytes], *, expect_sha256: bytes) -> StoredObject  # يرفض عند عدم التطابق
+    async def open(self, key: str) -> AsyncIterator[bytes]
+    async def delete(self, key: str) -> None
+    async def exists(self, key: str) -> bool
+```
+
+| الموضوع | القرار |
+|---|---|
+| **التنفيذات** | `LocalFSStore` (تطوير وعقدة واحدة) و`S3Store` (MinIO أو متوافق S3 مستضاف داخل المملكة). تُختار بالإعداد. |
+| **المفتاح** | `audits/{audit_id}/{kind}/{artifact_id}.{ext}`. |
+| **السلامة** | البصمة تُحسب أثناء البث وتُقارن بالمعلنة، ثم تُسجَّل في `evid.artifacts` (فتدخل السلسلة). تُعاد المقارنة عند بناء الحزمة. |
+| **الوصول** | عبر `public_app` مع الصلاحيات. **لا روابط عامة مباشرة.** |
+| **التشفير** | تشفير القرص/الخادم على مستوى النشر. |
+| **الأنواع** | `screenshot` (PNG)، `har_redacted`، `dom_snapshot`، `policy_html`، `consent_ui_snapshot`. مخرجات التقرير (`json/html/pdf/bundle`) في `core.reports` وليست من الأدلة. |
+| **الحدود** | حجم أقصى لكل نوع، وحد إجمالي لكل مراجعة. |
+| **دورة الحياة** | `ops.retention_policies` ومهمة `maintenance` تحذف الأجسام وتكتب `artifact_lifecycle(body_deleted)`. صف `artifacts` وبصمته يبقيان في السلسلة. القيم الفعلية (المدد) تحسم في المرحلة 9. |
+| **حزمة التدقيق** | ZIP **حتمي** (ترتيب ثابت، طوابع زمنية ثابتة، ضغط ثابت) فتتكرر بصمة الحزمة: `manifest.json`، `ledger.jsonl`، JSONL لكل جدول دليل، الملفات، `schemas/`، `VERIFY.md`، `verify.py`. |
+
+**tibyan-renderer:** يسحب مهمة `render`، ويجلب HTML التقرير من المخزن عبر بوابة الوكلاء، ويحمّله بـ `set_content` مع خطوط مضمَّنة، ويجهض كل طلب غير `data:`، ثم يعيد PDF. HTML تُنتجه قوالبنا فقط (Jinja مع تهريب)، وكل نص من الصفحات المفحوصة يُعرض بتهريب صارم.
+
+---
+
+## 4.9 محوّل LLMProvider
+
+### الطبقات
+
+```
+المحركات ► LLMClient (سياسة: كاش، إعادة، تحقق، دفاع حقن، ميزانية، تسجيل)
+                     ► ProviderDriver (تفاصيل HTTP لـ API الخاص بك) ► الشبكة
+```
+
+```python
+@dataclass(frozen=True)
+class ProviderCapabilities:          # تُملأ من مواصفة API ونتيجة probe، لا بالتخمين
+    max_context_tokens: int | None
+    structured_output: Literal["native_schema","json_mode","none"]
+    tool_calling: bool; seed: bool; temperature_control: bool
+    vision: bool; embeddings: bool; streaming: bool
+    rate_limit_rpm: int | None; concurrency_limit: int | None
+
+class ProviderDriver(Protocol):
+    name: str; model: str; capabilities: ProviderCapabilities
+    async def complete(self, *, system: str, user: str, params: GenParams,
+                       json_schema: dict | None) -> RawCompletion: ...
+
+class LLMClient:
+    async def run(self, task: TaskSpec, inputs: Mapping, *, trace: TraceCtx,
+                  bypass_cache: bool=False) -> StructuredResult: ...
+```
+
+### التصميم
+
+| الموضوع | القرار |
+|---|---|
+| **المهام** | `TaskSpec = (name, prompt_version, input_builder, output_schema, post_validators)`. المهام: `extract_claims`, `assess_match`, `detect_contradictions`, `suggest_entity`, `explain_ar`, `align_clauses` (R3)، و`describe_ui` (R4). |
+| **الموجِّهات** | ملفات في `apps/api/prompts/{task}/{version}.md`، بصماتها في المانيفست (I10). |
+| **المخرجات** | تُتحقق بـ Pydantic **ومخطط JSON تُشتق منه قيم enum من `ref.taxonomy_terms`** (I17). كود خارج المفردات يرفض المخرجات كلها (أو العنصر مع تسجيله). |
+| **استراتيجية بحسب القدرة** | `native_schema` ثم `json_mode` + تحقق ثم نص حر + استخراج JSON مع إعادة إصلاح محدودة. تُحدَّد تلقائياً من `capabilities`. |
+| **التحققات اللاحقة (post-validators)** | الاقتباس موجود حرفياً (I2). الأكواد صالحة. **لا اسم نظام ولا رقم مادة في مخرجات** كل مهمة عدا `explain_ar` التي لا تُلصق فيها إلا مقتطفات `legal_refs` المحقونة (I3). لا هوية جهة في مخرجات المطابقة (I4). |
+| **الكاش** | `key = sha256(provider|model|task|prompt_version|schema_hash|params|input_hash)`، ويُفعَّل فقط حين تكون المعاملات حتمية. |
+| **الاستقلال في MAT-06** | قبل الحكم المباشر تُنفَّذ `assess_match` مرتين بتجاوز الكاش، والمقترح = **الأدنى** منهما. الخلاف يخفض السقف إلى Potential. هذا إضافة إلى شرط التكرار في جلستين مستقلتين وليس بديلاً عنه. |
+| **دفاع الحقن** | نص الصفحة غير موثوق. يوضع داخل محددات بـ nonce عشوائي لكل استدعاء، ولا أدوات للنموذج، والمخرجات مقيّدة بمخطط صارم، والتعليمات في system فقط. |
+| **تقليل البيانات** | ما يُرسل إلى النموذج هو نص السياسة (وثيقة عامة) وملخصات هيكلية للأحداث (مضيفون، فئات). **لا قيم خام ولا كوكيز ولا بيانات مستخدم.** |
+| **الموثوقية** | مهلة، و`Semaphore` للتزامن، وتراجع أسّي مع 429، وقاطع دائرة، وميزانية رموز لكل مراجعة. |
+| **التسجيل** | كل استدعاء في `ops.llm_calls` (للإعادة) مع الطلب والاستجابة كاملين. |
+| **المفاتيح** | في مستوى التحكم فقط، عبر أسرار البيئة. |
+
+### ما يُحسم عند وصول عقد الـ API
+نافذة السياق، ونمط الإخراج المهيكل، وجودة العربية القانونية، وحدود المعدّل، والرؤية، وضبط الحتمية. حتى ذلك:
+- `FakeProvider` (استجابات مبرمجة) و`ReplayProvider` (يعيد تسجيلات مفتاحها مفتاح الكاش) لاختبارات CI، فلا يعتمد البناء على الشبكة.
+- أداة `tools/llm_probe` تنفّذ **اختبار القبول (AI-06)** على 30–50 مثالاً عربياً/إنجليزياً، وتنتج `provider_profile.json` يُحمَّل في `capabilities`. اختبارات تعمل مع المزوّد الحقيقي تُوسَم `live_llm` وتشغَّل ليلياً فقط.
+
+---
+
+## 4.10 قرار pgvector
+
+**القرار: لا يُعتمد الآن، ويُقيَّم في R3 فقط.**
+
+| الاعتبار | التقدير |
+|---|---|
+| ما قد يفيد فيه | ترشيح أزواج البنود ar/en في POL-11، وجلب ادعاءات متشابهة للمعايرة. |
+| لماذا التأجيل | (1) لا نعرف إن كان API الخاص بك يوفّر embeddings. (2) المحاذاة يمكن أن تبدأ بالبنية (أرقام الأقسام وعناوينها) ثم LLM. (3) كل ما في مسار الحكم حتمي ولا يحتاجه. |
+| معيار التبني | في اختبار R3، إن كان استدعاء محاذاة البنود البنيوي أقل من عتبة مقبولة على مجموعة الأزواج المعلَّمة، يُضاف pgvector. |
+| كيف يُدمج | هجرة منفصلة تضيف جدول `core.clause_embeddings` فقط، بدون أي تعديل على الجداول الأخرى. |
+| ما لا يحدث أبداً | استخدامه في مسار الحكم، أو في الربط التنظيمي (يبقى حتمياً من `topic_map`/`legal_refs`)، أو لاسترجاع نصوص قانونية. |
+
+---
+
+## 4.11 مسائل عابرة
+
+| المجال | القرار |
+|---|---|
+| **الإعدادات** | `pydantic-settings` من متغيرات البيئة. لا أسرار في المستودع. |
+| **السجلات** | JSON منظّم مع `audit_id`/`job_id`، ولا قيم حساسة (I7). |
+| **المقاييس** | عمق الطابور، عمر أقدم مهمة، زمن المراحل، معدل الفشل، نتائج `verify_chain`، حالة العقد. تُعرَّض بـ Prometheus (اختياري). |
+| **الهجرات** | Alembic بـ SQL، وترتيبها: `0001 ref`، `0002 core`، `0003 evid+ledger`، `0004 ops+queue`، `0005 triggers+grants`، ثم بيانات seed موقَّعة. R3 تضيف: `lens_*`، `clause_alignments`، `consent_ui`. |
+| **الاختبارات** | وحدات للمجال النقي، وتكامل على PostgreSQL حقيقي، واختبارات عقد للـ API ولحزم الوكلاء، واختبارات المخطط (4.5.9)، واختبارات الطابور (4.6)، واختبار تكافؤ الـ headers عبر egress-guard. |
+| **هيكل المستودع (تحديث)** | يضاف إلى الهيكل المعتمد: `apps/scanner`، `apps/renderer`، `tools/llm_probe`، `packages/schemas/agent`، `docs/spec/canonical-hash.md`. |
+
+---
+
+## 4.12 مصفوفة تطبيق الثوابت (أين يُفرض كل ثابت)
+
+| الثابت | قاعدة البيانات | الكود | الاختبار |
+|---|---|---|---|
+| I1 | `i1_direct` CHECK | `domain.gates` | بوابات + قيد DB |
+| I2 | trigger `verify_claim_quote` + `text_hash_matches` | `engines` (تحديد الموضع) | property test على offset map |
+| I3 | `legal_refs` مصدر وحيد | post-validators | مسح مخرجات النموذج |
+| I4 | `potential_gate`, `i1_direct` | الإثراء | حالات Inferred/Unknown |
+| I5 | `i5_limitations` | قرينة | — |
+| I6 | لا أعمدة score | لا حقول في Pydantic | مسح المخطط + OpenAPI |
+| I7 | `value_observations` بلا قيم | **تنقيح عند المصدر** في العقدة | اختبار: لا قيمة خام في أي جدول/ملف/سجل |
+| I8 | — | رمز تفويض موقَّع + SSRF بطبقتين | اختبارات SSRF |
+| I9 | triggers + REVOKE + ledger + seal | خدمة الإدخال | 4.5.9 |
+| I10 | `core.manifests` | بناء المانيفست | اختبار إعادة التشغيل |
+| I11 | جداول `lens_*` منفصلة | قرينة لا تقرأها | اختبار |
+| I12 | — | قوالب التقرير | مسح نصوص ممنوعة |
+| I13 | `i13_consistent` + `i1_direct` + `potential_gate` | بوابات | حالات الفئة C |
+| I14 | `i14_zero_window` + `guard_input_action` + `zero_window_no_active` | سيناريو الجلسة | اختبار |
+| I15 | — | قوالب ENT-08 | مسح الصياغة |
+| I16 | `i1_direct` (جزء PA2) | بوابات | حالات purpose_bound |
+| I17 | `codes_valid` + enum في المخطط | مخططات JSON من المفردات | رفض كود غريب |
+| I18 | لا FK بين observations والأحكام | تصميم المحركات | اختبار الحواف |
+| I19 | — | ملف الفحص + egress-guard | اختبار تكافؤ الـ headers |
+
+---
+
+## 4.13 معايير قبول المرحلة 4
+
+تُعدّ المعمارية مثبتة حين تنجح هذه الاختبارات في CI على بيئة حقيقية:
+
+| # | المعيار |
+|---|---|
+| AC-4.1 | كل جداول `evid.*` ترفض UPDATE/DELETE/TRUNCATE لكل الأدوار. |
+| AC-4.2 | التلاعب بصف دليل يُكتشف بـ `verify_chain` ويُحدَّد أول `seq` تالف. |
+| AC-4.3 | حكم مباشر بحقائق مخالفة يرفضه قيد DB (ومنها حالات `NULL`). |
+| AC-4.4 | ادعاء بمقتبس غير مطابق يرفضه DB. |
+| AC-4.5 | اختبارات الطابور في 4.6 كلها. |
+| AC-4.6 | استئناف SSE بـ `Last-Event-ID` بلا فقد ولا تكرار، وأثناء إعادة اتصال `LISTEN`. |
+| AC-4.7 | حاوية الفحص بلا بيانات اعتماد DB ولا مفتاح LLM، ولا تصل إلى RFC1918 ولا metadata، وتعمل بـ sandbox مفعَّل. |
+| AC-4.8 | تكافؤ الـ headers بين التشغيل مع egress-guard وبدونه. |
+| AC-4.9 | عقد `LLMProvider` ناجح على Fake وReplay، وتُرفض مخرجات بكود خارج المفردات. |
+| AC-4.10 | رفع artifact ببصمة خاطئة يُرفض، وتُكتشف عند إعادة التحقق أي ملف تالف. |
+| AC-4.11 | مسح المخطط ضد أعمدة score/rating/grade. |
+| AC-4.12 | المتحقق دون اتصال يعيد حساب `evidence_seal_hash` من حزمة ZIP وحدها. |
+| AC-4.13 | عقدة بموضع لا يطابق المُعلَن ترفض المهام (فشل مغلق). |
+| AC-4.14 | غياب عقدة `sa` لا يؤدي إلى تراجع صامت، بل خطأ `no_scan_node_available`. |
+
+---
+
+## 4.14 المخاطر والافتراضات في هذه المرحلة
+
+| الخطر / الافتراض | المعالجة |
+|---|---|
+| قيود مزوّد الاستضافة السعودي على الحركة الآلية | قائمة التحقق 4.4.8 قبل الاعتماد، واختيار مزوّدين اثنين مرشحين. |
+| عنوان مركز البيانات يغيّر سلوك بعض المواقع | حدّ `vantage_datacenter` + عقدة المقارنة في R4. |
+| تصفية على مستوى الشبكة تغيّر ما يُرصد | تصنيف أخطاء الاتصال وإظهارها، وليس إخفاؤها. |
+| تعقيد sandbox لـ Chromium داخل Docker | تحقق من وثائق إصدار Playwright المثبّت، ومراجعة أمنية بشرية، وgVisor/microVM كخيار في R4. |
+| قيد CHECK مع `NULL` يمرّر الخطأ | استخدام `IS TRUE` واختبار حالات NULL صراحة (وقد يغفل Claude Code هذا). |
+| السلسلة لا تمنع المشغّل من إعادة البناء | مرساة خارجية في R4، وتوثيق القيد بصراحة في التقرير. |
+| الطابور الخاص يزيد كوداً يُصان | حجمه صغير، واختباراته ثقيلة، وواجهة `Queue` تسمح بتبديله بـ Procrastinate. |
+| تراخيص قاعدة GeoIP وقوائم الجهات | تُسجَّل وتُراجع قبل أي استخدام تجاري. |
+| بقاء أرقام وحقائق المشاريع المفتوحة غير متحقق منها | يستمر الشرط: التحقق قبل أي استخدام علني. |
+
+---
+
+## 4.15 ما أحتاج منك قبل المرحلة 5
+
+1. **موافقتك على التوضيحات الثلاثة في 4.0** (صياغة I19 وملف الفحص، كود `vantage_datacenter` وتعديل العبارة التسويقية، موقع مستوى التحكم).
+2. **موافقتك على الطابور الخاص** بدلاً من Procrastinate (أو أخبرني إن كنت تفضّل المكتبة).
+3. **أسماء المحركات الثمانية الأصلية في وثيقة Bayyin.** عندي تجميع وظيفي مبدئي فقط. إن كانت أسماؤها وحدودها مختلفة فألصقها لأطابقها بدقة في المرحلة 5.
+4. (غير معطِّل) الإجابات عن أسئلة LLM API متى توفرت.
+
+وبدون ردٍّ على هذه النقاط سأمضي في **المرحلة 5: تصميم المحركات الثمانية** على الافتراضات الواردة في 4.0، مع تفصيل كل محرك: مدخلاته ومخرجاته وخوارزمياته وحالات الفشل واختبارات القبول، وضبط فترة الهدوء لنافذة الصمت وصيغة ملف الفحص.

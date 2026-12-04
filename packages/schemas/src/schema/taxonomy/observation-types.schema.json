@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/observation-types.schema.json",
+  "title": "ObservationType",
+  "description": "أنواع الملاحظات المعتمدة (I18: لا تدخل الأحكام ولا التغطية). (المصدر: Analysis/Detailed Analysis 2.txt §3.13. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='observation_type'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "ZERO_ACTION_EGRESS",
+    "GEO_INDICATOR",
+    "CONSENT_UI_PATTERN",
+    "DECLARED_NOT_OBSERVED",
+    "LANG_DIFF",
+    "FP_SIGNAL",
+    "INTERNAL_CONTRADICTION",
+    "FIX_HINT"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "observation_type",
+    "backing": "ref.taxonomy_terms (kind='observation_type')",
+    "terms": [
+      {
+        "code": "ZERO_ACTION_EGRESS",
+        "label_ar": "سجل الخروج الصامت",
+        "label_en": "Zero-action egress log"
+      },
+      {
+        "code": "GEO_INDICATOR",
+        "label_ar": "مؤشر الموقع للجهات المستقبِلة",
+        "label_en": "Geography indicator for recipients"
+      },
+      {
+        "code": "CONSENT_UI_PATTERN",
+        "label_ar": "تناظر الأزرار وعدد النقرات والافتراضيات",
+        "label_en": "Consent UI button symmetry, click count and defaults"
+      },
+      {
+        "code": "DECLARED_NOT_OBSERVED",
+        "label_ar": "الإفصاح العكسي",
+        "label_en": "Declared-but-not-observed practice"
+      },
+      {
+        "code": "LANG_DIFF",
+        "label_ar": "فروق النسختين",
+        "label_en": "Arabic/English version differences"
+      },
+      {
+        "code": "FP_SIGNAL",
+        "label_ar": "إشارات البصمة",
+        "label_en": "Fingerprinting signal"
+      },
+      {
+        "code": "INTERNAL_CONTRADICTION",
+        "label_ar": "تناقض داخلي (يمكن ربطه بحكم)",
+        "label_en": "Internal contradiction"
+      },
+      {
+        "code": "FIX_HINT",
+        "label_ar": "ملاحظة إصلاح للمطور",
+        "label_en": "Developer fix hint"
+      }
+    ]
+  }
+}

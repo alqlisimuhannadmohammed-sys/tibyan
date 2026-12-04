@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/identifier-detection.schema.json",
+  "title": "IdentifierDetectionMethod",
+  "description": "طريقة اكتشاف تصنيف المعرّف. القيمة المعتمدة هنا 'two_session' (تسمية المخطط الفعلي في core.identifier_findings)، لا 'two_session_test' (تسمية عيّنة JSON التوضيحية في §3.5.2) — راجع doc/DECISIONS.md. (المصدر: Analysis/Detailed Analysis 3.txt §4.5.3 (تعليق SQL). الإنفاذ في قاعدة البيانات: check_constraint (core.identifier_findings.detection: cardinality>=1 فقط، القيم من تعليق SQL لا CHECK IN صريح — راجع doc/DECISIONS.md لملاحظة تضارب التسمية مع عيّنة المخطط المفاهيمي 'two_session_test'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["known_name", "two_session", "entropy", "cross_domain"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "check_constraint (core.identifier_findings.detection: cardinality>=1 فقط، القيم من تعليق SQL لا CHECK IN صريح — راجع doc/DECISIONS.md لملاحظة تضارب التسمية مع عيّنة المخطط المفاهيمي 'two_session_test')",
+    "terms": [
+      {
+        "code": "known_name",
+        "label_ar": "اسم معروف في القاموس",
+        "label_en": "Known name in dictionary"
+      },
+      {
+        "code": "two_session",
+        "label_ar": "اختبار الجلستين المستقلتين",
+        "label_en": "Two-independent-session test"
+      },
+      {
+        "code": "entropy",
+        "label_ar": "عتبة طول وإنتروبيا",
+        "label_en": "Length/entropy threshold"
+      },
+      {
+        "code": "cross_domain",
+        "label_ar": "ظهور القيمة ذاتها عند نطاقات متعددة (مزامنة)",
+        "label_en": "Same value observed across multiple domains (sync)"
+      }
+    ]
+  }
+}

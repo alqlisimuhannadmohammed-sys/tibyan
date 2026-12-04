@@ -1,0 +1,37 @@
+# تبيان — نموذج أولي محلي 100% (هاكاثون). Docker لقاعدة البيانات فقط؛
+# API/worker/web تعمل بوضع التطوير (uvicorn --reload / python -m / npm run dev)
+# عبر scripts/start-local.sh، لا عبر docker compose — لا Dockerfiles معقّدة،
+# لا CI/CD (قرار المالك الصريح لهذه المهمة، doc/DECISIONS.md).
+#
+# المنفذ 5433 (وليس 5432 الافتراضي) محفوظ كما هو — راجع
+# doc/DECISIONS.md#D-ENG-B3-7: صندوق التطوير هذا لديه خدمة PostgreSQL 16
+# أصلية على Windows مربوطة فعلاً بالمنفذ 5432 (لا علاقة لها بهذا المشروع)،
+# فتعديل هذا الرقم صامتاً سيكسر كل أدوات/وثائق المشروع المعتمِدة عليه.
+#
+# ملاحظة واقعية: `postgres:16-alpine` تعذّر سحبها بشكل موثوق من هذا
+# الصندوق (محاولتان توقّفتا دون اكتمال كل الطبقات ضمن مهلة معقولة) — بينما
+# `postgres:16` (بدون alpine) كانت مسحوبة محلياً أصلاً وتعمل فعلياً (الحاوية
+# القديمة كانت تستعملها بنجاح). أُبقيت `postgres:16` هنا تحقيقاً للهدف
+# الفعلي الأهم لهذه المهمة — نموذج محلي يعمل فعلاً الآن، لا صورة أخف لا
+# تكتمل — ويمكن التبديل لاحقاً لـ`postgres:16-alpine` متى سُحبت بنجاح.
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tibyan
+      POSTGRES_PASSWORD: tibyan_dev_only_not_a_secret
+      POSTGRES_DB: tibyan
+    ports:
+      - "5433:5432"
+    volumes:
+      - tibyan_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tibyan -d tibyan"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tibyan_postgres_data:

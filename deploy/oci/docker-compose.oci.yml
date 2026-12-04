@@ -1,0 +1,284 @@
+# DEPLOY-OCI — single-VM, production-shaped compose file for a 2-OCPU /
+# 12 GB Oracle Cloud "Always Free" Ampere A1 (ARM64 Ubuntu) instance.
+#
+# Builds on DEPLOY-1's deploy/docker-compose.prod.yml (same six logical
+# roles, same Dockerfiles, same entrypoint scripts — nothing there is
+# duplicated or reinvented here) and DEPLOY-2's real local run (same env
+# vars, same lab-fixture pattern). What THIS file adds, specifically for a
+# permanent, unattended Always-Free deployment:
+#   - Caddy as the one publicly reachable service (80/443) — automatic
+#     HTTPS, same-origin routing, security headers, rate limiting (see
+#     ./Caddyfile). Nothing else is published to the host at all.
+#   - Explicit per-service memory + CPU limits sized from REAL measurements
+#     taken against this exact stack (doc/DEPLOY-OCI.md §2) so the whole
+#     stack fits comfortably inside the current Always Free A1 allowance
+#     (2 OCPU / 12 GB — Oracle halved this from 4/24 in 2026, verified from
+#     the live docs, see doc/DEPLOY-OCI.md §1).
+#   - restart: unless-stopped everywhere (survives container crashes and,
+#     combined with the systemd unit in bootstrap.sh, survives VM reboots).
+#   - Named volumes only for state that must survive a redeploy (Postgres
+#     data, scanner node key, Caddy's own certificate/state storage).
+#
+# Secrets: every secret-shaped value still comes only from --env-file .env
+# (git-ignored; deploy/oci/.env.example is placeholders only) — identical
+# discipline to deploy/docker-compose.prod.yml, never hard-coded here.
+#
+# Usage (see doc/DEPLOY-OCI.md for the full numbered runbook):
+#   cd deploy/oci && docker compose --env-file .env -f docker-compose.oci.yml up -d
+
+name: tibyan-oci
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tibyan
+      POSTGRES_PASSWORD: ${TIBYAN_DB_PASSWORD:?set TIBYAN_DB_PASSWORD in .env}
+      POSTGRES_DB: tibyan
+    # Intentionally NOT published to the host at all (DEPLOY-1 already did
+    # not publish it; this just restates the invariant for this file too).
+    networks: [internal]
+    volumes:
+      - tibyan_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tibyan -d tibyan"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: "0.50"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  migrate:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      ROLE: migrate
+      PGHOST: postgres
+      PGPORT: "5432"
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      DATABASE_SYNC_URL: postgresql+psycopg://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      TIBYAN_MIGRATE_DATABASE_URL: postgresql+psycopg://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.50"
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ROLE: api
+      PGHOST: postgres
+      PGPORT: "5432"
+      TIBYAN_ENV: production
+      TIBYAN_API_PORT: "8000"
+      TIBYAN_SECRET_KEY: ${TIBYAN_SECRET_KEY:?set TIBYAN_SECRET_KEY in .env}
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      TIBYAN_RATE_LIMIT_MAX_REQUESTS: ${TIBYAN_RATE_LIMIT_MAX_REQUESTS:-20}
+      TIBYAN_RATE_LIMIT_WINDOW_SECONDS: ${TIBYAN_RATE_LIMIT_WINDOW_SECONDS:-60}
+      AI_PROVIDER_PRIMARY: ${AI_PROVIDER_PRIMARY:-gemini}
+      AI_PROVIDER_FALLBACK_1: ${AI_PROVIDER_FALLBACK_1:-deepseek}
+      AI_PROVIDER_FALLBACK_2: ${AI_PROVIDER_FALLBACK_2:-xai}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      TIBYAN_LLM_GATE_ENABLED: ${TIBYAN_LLM_GATE_ENABLED:-1}
+      TIBYAN_LLM_EXTRACTION_ENABLED: ${TIBYAN_LLM_EXTRACTION_ENABLED:-1}
+      TIBYAN_LAB_MODE_ENABLED: ${TIBYAN_LAB_MODE_ENABLED:-1}
+    networks: [internal]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.40"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ROLE: worker
+      PGHOST: postgres
+      PGPORT: "5432"
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      AI_PROVIDER_PRIMARY: ${AI_PROVIDER_PRIMARY:-gemini}
+      AI_PROVIDER_FALLBACK_1: ${AI_PROVIDER_FALLBACK_1:-deepseek}
+      AI_PROVIDER_FALLBACK_2: ${AI_PROVIDER_FALLBACK_2:-xai}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      TIBYAN_LLM_GATE_ENABLED: ${TIBYAN_LLM_GATE_ENABLED:-1}
+      TIBYAN_LLM_EXTRACTION_ENABLED: ${TIBYAN_LLM_EXTRACTION_ENABLED:-1}
+      TIBYAN_LAB_MODE_ENABLED: ${TIBYAN_LAB_MODE_ENABLED:-1}
+    networks: [internal]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.30"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  agent_api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ROLE: agent_api
+      PGHOST: postgres
+      PGPORT: "5432"
+      DATABASE_URL: postgresql://tibyan:${TIBYAN_DB_PASSWORD}@postgres:5432/tibyan
+      TIBYAN_AGENT_API_HOST: 0.0.0.0
+      TIBYAN_AGENT_API_PORT: "8100"
+    # Internal network only — never published, never reachable through
+    # Caddy (no route to it in ./Caddyfile at all).
+    networks: [internal]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.20"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  scanner:
+    build:
+      context: ../..
+      dockerfile: apps/scanner/Dockerfile
+    restart: unless-stopped
+    environment:
+      TIBYAN_AGENT_API_BASE_URL: http://agent_api:8100
+      TIBYAN_NODE_KEY_FILE: /home/tibyan/.tibyan/scanner-node.key
+      TIBYAN_NODE_NAME: ${TIBYAN_NODE_NAME:-oci-node-01}
+      TIBYAN_LAB_HTTP_HOST: 127.0.0.1
+      TIBYAN_LAB_HTTP_PORT: "8700"
+      TIBYAN_LAB_MODE_ENABLED: ${TIBYAN_LAB_MODE_ENABLED:-1}
+      TIBYAN_SCANNER_POOLS: ${TIBYAN_SCANNER_POOLS:-sa}
+      # Real measured concurrency ceiling, see doc/DEPLOY-OCI.md §2: one
+      # real capture (python+node driver+sandboxed Chromium tree) measured
+      # ~300 MB RSS end-to-end on this exact code path. Kept at 1 for the
+      # Always Free A1 budget; the scanner's own poll loop already claims
+      # one job at a time per process, so this is the process count, not a
+      # config flag.
+      TIBYAN_SCANNER_CONCURRENCY: "1"
+    networks: [internal]
+    volumes:
+      - tibyan_scanner_node_key:/home/tibyan/.tibyan
+    depends_on:
+      - agent_api
+    # Chromium's real OS sandbox (user namespaces) needs no extra
+    # capabilities beyond Docker's default seccomp profile on a modern
+    # (>=20.10) Docker + Ubuntu 22.04 LTS kernel — see doc/DEPLOY-OCI.md §2
+    # "ARM64/sandbox finding" for why Ubuntu 22.04 (not 24.04) is specified
+    # for the host, and why `--no-sandbox` is still never added here.
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          # Real measured ~300 MB unsandboxed baseline (python + Playwright
+          # Node driver + Chromium process tree) + real sandbox overhead
+          # margin + one safety factor — see doc/DEPLOY-OCI.md §2.
+          memory: 1024M
+          cpus: "0.50"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    networks: [internal]
+    depends_on:
+      - api
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.15"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    build:
+      context: .
+      dockerfile: Dockerfile.caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TIBYAN_HOSTNAME: ${TIBYAN_HOSTNAME:?set TIBYAN_HOSTNAME in .env (e.g. your-name.duckdns.org)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Bind mount (not a named volume): bootstrap.sh's logrotate rule and
+      # an operator's own `tail -f` both need a real host path, not a path
+      # only reachable via `docker volume inspect`.
+      - ./caddy-data:/data
+      - tibyan_caddy_config:/config
+    networks: [internal]
+    depends_on:
+      - web
+      - api
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.15"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  tibyan_postgres_data:
+  tibyan_scanner_node_key:
+  tibyan_caddy_config:

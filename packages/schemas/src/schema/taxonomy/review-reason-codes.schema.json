@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/review-reason-codes.schema.json",
+  "title": "ReviewReasonCode",
+  "description": "أسباب رفض/تعديل المراجعة البشرية لحكم آلي (core.human_reviews.reason_code؛ G8: المراجعة سجل لا تعديل، I9). (المصدر: Analysis/Detailed Analysis 5.txt §6.13 (C12، إضافات التصنيف 1.2). الإنفاذ في قاعدة البيانات: check_constraint (core.human_reviews.reason_code) — ليس صفاً في ref.taxonomy_terms، لأن human_reviews لا يحمل عمود taxonomy_version خاصاً به (أضيف في B3، راجع doc/DECISIONS.md). taxonomy_version=1.2. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "quote_out_of_context",
+    "entity_misidentified",
+    "exception_applies",
+    "capture_artifact",
+    "understated",
+    "other"
+  ],
+  "x_taxonomy": {
+    "version": "1.2",
+    "kind": null,
+    "backing": "check_constraint (core.human_reviews.reason_code) — ليس صفاً في ref.taxonomy_terms؛ أُضيف في B3 (راجع doc/DECISIONS.md)",
+    "terms": [
+      {
+        "code": "quote_out_of_context",
+        "label_ar": "الاقتباس خارج سياقه",
+        "label_en": "Quote taken out of context"
+      },
+      {
+        "code": "entity_misidentified",
+        "label_ar": "خطأ في تحديد الجهة",
+        "label_en": "Entity misidentified"
+      },
+      {
+        "code": "exception_applies",
+        "label_ar": "ينطبق استثناء",
+        "label_en": "An exception applies"
+      },
+      {
+        "code": "capture_artifact",
+        "label_ar": "خلل في الالتقاط",
+        "label_en": "Capture artifact"
+      },
+      {
+        "code": "understated",
+        "label_ar": "الحكم أضعف مما يستحق",
+        "label_en": "Verdict understated"
+      },
+      {
+        "code": "other",
+        "label_ar": "غير ذلك",
+        "label_en": "Other"
+      }
+    ]
+  }
+}

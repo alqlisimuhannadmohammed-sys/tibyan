@@ -1,0 +1,38 @@
+[project]
+name = "tibyan-api"
+version = "0.1.0"
+description = "تبيان API — monolith معياري (domain/engines/ports/adapters/ingest/public_api/agent_api/worker)."
+requires-python = ">=3.12"
+dependencies = [
+    "tibyan-common",
+    "tibyan-schemas",
+    "tibyan-renderer",
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary]>=3.2.3",
+    "alembic>=1.14.0",
+    "httpx>=0.27.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[tool.uv.sources]
+tibyan-common = { workspace = true }
+tibyan-schemas = { workspace = true }
+# B12b `#36`: an interim, disclosed, in-process dependency on the minimal
+# real `fpdf2`-based renderer (`apps/renderer/tibyan_renderer/render.py`)
+# so `tibyan.worker.stages.run_render_pdf` can produce a real PDF artifact
+# without a Chromium-based renderer (unavailable, same network block as
+# `doc/OPEN_QUESTIONS.md#33`/`#48`). This is NOT the final architecture:
+# `apps/renderer`'s own description says "بروتوكول /agent/v1 فقط", the
+# same fully-isolated out-of-process design the scanner already has
+# (`.importlinter`'s `renderer-never-imports-api` contract's own comment:
+# "نفس قاعدة الماسح") — a future phase should still add a dedicated
+# render-node protocol for full parity, recorded in `doc/DECISIONS.md`.
+tibyan-renderer = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tibyan"]

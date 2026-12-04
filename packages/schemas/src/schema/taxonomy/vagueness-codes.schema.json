@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/vagueness-codes.schema.json",
+  "title": "VaguenessCode",
+  "description": "أنماط الغموض اللغوي في نص الادعاء. (المصدر: Analysis/Detailed Analysis 2.txt §3.3.7. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='vagueness'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "V.HEDGE",
+    "V.UNDEF_PARTNER",
+    "V.OPEN_LIST",
+    "V.OPEN_PURPOSE",
+    "V.TEMPORAL",
+    "V.UNILATERAL",
+    "V.DISCRETION",
+    "V.GENERIC_TEMPLATE"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "vagueness",
+    "backing": "ref.taxonomy_terms (kind='vagueness')",
+    "terms": [
+      {
+        "code": "V.HEDGE",
+        "label_ar": "تحوّط",
+        "label_en": "Hedging"
+      },
+      {
+        "code": "V.UNDEF_PARTNER",
+        "label_ar": "جهات غير محددة",
+        "label_en": "Undefined partner"
+      },
+      {
+        "code": "V.OPEN_LIST",
+        "label_ar": "قائمة مفتوحة",
+        "label_en": "Open-ended list"
+      },
+      {
+        "code": "V.OPEN_PURPOSE",
+        "label_ar": "أغراض مفتوحة",
+        "label_en": "Open-ended purpose"
+      },
+      {
+        "code": "V.TEMPORAL",
+        "label_ar": "مدة غامضة",
+        "label_en": "Vague duration"
+      },
+      {
+        "code": "V.UNILATERAL",
+        "label_ar": "تعديل منفرد",
+        "label_en": "Unilateral modification"
+      },
+      {
+        "code": "V.DISCRETION",
+        "label_ar": "تقدير منفرد",
+        "label_en": "Sole discretion"
+      },
+      {
+        "code": "V.GENERIC_TEMPLATE",
+        "label_ar": "صياغة نمطية لا تعكس الموقع",
+        "label_en": "Generic boilerplate wording"
+      }
+    ]
+  }
+}

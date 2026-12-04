@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/consent-state.schema.json",
+  "title": "ConsentState",
+  "description": "حالات الموافقة الخمس. (المصدر: Analysis/Detailed Analysis 2.txt §3.7.1. الإنفاذ في قاعدة البيانات: postgres_enum (ref.consent_state). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["before", "after_reject", "reload_after_reject", "after_accept", "after_withdraw"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "postgres_enum (ref.consent_state)",
+    "terms": [
+      {
+        "code": "before",
+        "label_ar": "قبل الموافقة",
+        "label_en": "Before consent decision"
+      },
+      {
+        "code": "after_reject",
+        "label_ar": "بعد الرفض",
+        "label_en": "After rejection"
+      },
+      {
+        "code": "reload_after_reject",
+        "label_ar": "إعادة التحميل بعد الرفض",
+        "label_en": "Reload after rejection"
+      },
+      {
+        "code": "after_accept",
+        "label_ar": "بعد القبول",
+        "label_en": "After acceptance"
+      },
+      {
+        "code": "after_withdraw",
+        "label_ar": "بعد سحب الموافقة",
+        "label_en": "After consent withdrawal"
+      }
+    ]
+  }
+}

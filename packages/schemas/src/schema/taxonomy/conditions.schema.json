@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/conditions.schema.json",
+  "title": "Condition",
+  "description": "شروط الإجراء المدّعى (بموافقة، بالتزام نظامي، ...). (المصدر: Analysis/Detailed Analysis 2.txt §3.3.5. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='condition'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "CONSENT_REQUIRED",
+    "CONSENT_OPTOUT",
+    "LEGAL_OBLIGATION",
+    "CONTRACT_NECESSITY",
+    "LEGITIMATE_INTEREST",
+    "DEIDENTIFIED",
+    "USER_SETTING",
+    "AGE_GATE",
+    "NONE"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "condition",
+    "backing": "ref.taxonomy_terms (kind='condition')",
+    "terms": [
+      {
+        "code": "CONSENT_REQUIRED",
+        "label_ar": "بموافقة (مسبقة/صريحة)",
+        "label_en": "Consent required (prior/explicit)"
+      },
+      {
+        "code": "CONSENT_OPTOUT",
+        "label_ar": "ما لم يُلغِ المستخدم/خيار الانسحاب",
+        "label_en": "Opt-out consent"
+      },
+      {
+        "code": "LEGAL_OBLIGATION",
+        "label_ar": "بموجب التزام نظامي أو أمر جهة مختصة",
+        "label_en": "Legal obligation"
+      },
+      {
+        "code": "CONTRACT_NECESSITY",
+        "label_ar": "لازم لتنفيذ الخدمة/العقد",
+        "label_en": "Contract necessity"
+      },
+      {
+        "code": "LEGITIMATE_INTEREST",
+        "label_ar": "مصلحة مشروعة",
+        "label_en": "Legitimate interest"
+      },
+      {
+        "code": "DEIDENTIFIED",
+        "label_ar": "بعد إخفاء الهوية أو التجميع",
+        "label_en": "After de-identification/aggregation"
+      },
+      {
+        "code": "USER_SETTING",
+        "label_ar": "حسب إعدادات المستخدم",
+        "label_en": "Per user setting"
+      },
+      {
+        "code": "AGE_GATE",
+        "label_ar": "شرط عمر/ولي أمر",
+        "label_en": "Age-gate/guardian condition"
+      },
+      {
+        "code": "NONE",
+        "label_ar": "بلا شرط",
+        "label_en": "No condition"
+      }
+    ]
+  }
+}

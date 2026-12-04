@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/recipient-scope.schema.json",
+  "title": "RecipientScope",
+  "description": "نطاق تحديد المستقبِل في الادعاء: مسمّى، أم فئة، أم غير محدد. (المصدر: Analysis/Detailed Analysis 2.txt §3.3.4. الإنفاذ في قاعدة البيانات: check_constraint (core.claims.recipient_scope CHECK IN (...)). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["named", "category", "unspecified"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "check_constraint (core.claims.recipient_scope CHECK IN (...))",
+    "terms": [
+      {
+        "code": "named",
+        "label_ar": "مسمّى",
+        "label_en": "Named"
+      },
+      {
+        "code": "category",
+        "label_ar": "فئة",
+        "label_en": "Category"
+      },
+      {
+        "code": "unspecified",
+        "label_ar": "غير محدد",
+        "label_en": "Unspecified"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["chrome", "vite/client", "@testing-library/jest-dom", "jest-axe", "vitest/globals"],
+    "jsx": "react-jsx"
+  },
+  "include": ["src"]
+}

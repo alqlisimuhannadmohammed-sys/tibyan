@@ -1,0 +1,14 @@
+{
+  "description": "evid.value_observations row_hash vector — entropy is an integer (entropy_millibits), per the 'integers only' rule.",
+  "table": "evid.value_observations",
+  "fields": {
+    "session_id": "22222222-2222-2222-2222-222222222222",
+    "seq": 0,
+    "name": "_ga",
+    "source_kind": "response_set_cookie",
+    "value_len": 24,
+    "entropy_millibits": 3900,
+    "charset_class": "alnum"
+  },
+  "sha256_hex": "e50a39d28f546827f2bfc5d1c1594db36a1f8d3464a6b0c97ccf29e72b3cceb8"
+}

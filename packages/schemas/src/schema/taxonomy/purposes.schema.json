@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/purposes.schema.json",
+  "title": "Purpose",
+  "description": "أغراض المعالجة المدّعاة. الغرض غير قابل للرصد مباشرة؛ يُستدل عليه عبر نسبة الغرض إلى الخدمة (purpose_attribution، §3.6.2). (المصدر: Analysis/Detailed Analysis 2.txt §3.3.3. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='purpose'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "SERVICE",
+    "SECURITY",
+    "ANALYTICS",
+    "ADVERTISING",
+    "PERSONALIZATION",
+    "MARKETING_COMMS",
+    "PAYMENT",
+    "LEGAL",
+    "IMPROVEMENT",
+    "RESEARCH",
+    "OTHER_UNSPECIFIED"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "purpose",
+    "backing": "ref.taxonomy_terms (kind='purpose')",
+    "terms": [
+      {
+        "code": "SERVICE",
+        "label_ar": "تقديم الخدمة",
+        "label_en": "Service delivery"
+      },
+      {
+        "code": "SECURITY",
+        "label_ar": "أمن ومنع احتيال",
+        "label_en": "Security and fraud prevention"
+      },
+      {
+        "code": "ANALYTICS",
+        "label_ar": "تحليلات",
+        "label_en": "Analytics"
+      },
+      {
+        "code": "ADVERTISING",
+        "label_ar": "إعلان واستهداف",
+        "label_en": "Advertising and targeting"
+      },
+      {
+        "code": "PERSONALIZATION",
+        "label_ar": "تخصيص",
+        "label_en": "Personalization"
+      },
+      {
+        "code": "MARKETING_COMMS",
+        "label_ar": "مراسلات تسويقية",
+        "label_en": "Marketing communications"
+      },
+      {
+        "code": "PAYMENT",
+        "label_ar": "معالجة دفع",
+        "label_en": "Payment processing"
+      },
+      {
+        "code": "LEGAL",
+        "label_ar": "امتثال قانوني",
+        "label_en": "Legal compliance"
+      },
+      {
+        "code": "IMPROVEMENT",
+        "label_ar": "تحسين المنتج",
+        "label_en": "Product improvement"
+      },
+      {
+        "code": "RESEARCH",
+        "label_ar": "أبحاث",
+        "label_en": "Research"
+      },
+      {
+        "code": "OTHER_UNSPECIFIED",
+        "label_ar": "أغراض أخرى/غير محددة",
+        "label_en": "Other/unspecified purposes"
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تبيان</title>
+    <script>
+      // UI-THEME item 4: set data-theme BEFORE React renders (no flash of
+      // the wrong theme). Dark is the real default; a stored choice
+      // overrides it. try/catch only -- this is the real app, storage can
+      // genuinely be unavailable (private mode, blocked, quota).
+      (function () {
+        try {
+          var stored = window.localStorage.getItem("tibyan:theme");
+          document.documentElement.setAttribute(
+            "data-theme",
+            stored === "light" || stored === "dark" ? stored : "dark",
+          );
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

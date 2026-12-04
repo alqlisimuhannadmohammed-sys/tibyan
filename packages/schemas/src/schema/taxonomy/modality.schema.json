@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/modality.schema.json",
+  "title": "Modality",
+  "description": "صيغة الادعاء: التزام، أم وصف ممارسة، أم إتاحة/حق محفوظ، أم احتمال. قاعدة C11 (المرحلة 6): modality∈{POSSIBILITY,PERMISSION} ترفع فئة القابلية للتحقق إلى D إلزامياً (V0). (المصدر: Analysis/Detailed Analysis 2.txt §3.3.6. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='modality') + core.claims.modality CHECK (subset of 4; PROHIBITION_ON_USER موثّق في taxonomy_terms لكنه خارج نطاق هذا المخطط لأنه 'خارج نطاق الادعاءات' نصاً في §3.3.6 — لا يظهر في core.claims.modality). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["COMMITMENT", "PRACTICE", "PERMISSION", "POSSIBILITY"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "modality",
+    "backing": "ref.taxonomy_terms (kind='modality') + core.claims.modality CHECK (subset of 4; PROHIBITION_ON_USER موثّق في taxonomy_terms لكنه خارج نطاق هذا المخطط لأنه 'خارج نطاق الادعاءات' نصاً في §3.3.6 — لا يظهر في core.claims.modality)",
+    "terms": [
+      {
+        "code": "COMMITMENT",
+        "label_ar": "التزام",
+        "label_en": "Commitment"
+      },
+      {
+        "code": "PRACTICE",
+        "label_ar": "وصف ممارسة",
+        "label_en": "Practice description"
+      },
+      {
+        "code": "PERMISSION",
+        "label_ar": "إتاحة/حق محفوظ",
+        "label_en": "Permission/reserved right"
+      },
+      {
+        "code": "POSSIBILITY",
+        "label_ar": "احتمال",
+        "label_en": "Possibility"
+      }
+    ]
+  }
+}

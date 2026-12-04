@@ -1,0 +1,13 @@
+{
+  "description": "evid.events row_hash — key-order independence vector (doc/spec/canonical-hash.md).",
+  "table": "evid.events",
+  "fields": {
+    "session_id": "11111111-1111-1111-1111-111111111111",
+    "seq": 3,
+    "t_ms": 1500,
+    "consent_state": "before",
+    "in_zero_window": true,
+    "target_etld1": "example.com"
+  },
+  "sha256_hex": "f8b4dbae2500db79240490845067a24c66c1d20e8ed3548f94ffe0bc5eb6a101"
+}

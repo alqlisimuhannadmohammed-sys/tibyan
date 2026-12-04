@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/ambiguity-basis-codes.schema.json",
+  "title": "AmbiguityBasisCode",
+  "description": "أساس الحكم بإفصاح غامض (core.verdicts.ambiguity_basis، غير فارغ وجوباً عند verdict='ambiguous_disclosure'). (المصدر: Analysis/Detailed Analysis 5.txt §6.13. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='ambiguity_basis'، نوع أُضيف بتصحيح C9/§6.13). taxonomy_version=1.2. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["AB.VAGUE_WORDING", "AB.INTERNAL_CONTRADICTION", "AB.VAGUE_COVER"],
+  "x_taxonomy": {
+    "version": "1.2",
+    "kind": "ambiguity_basis",
+    "backing": "ref.taxonomy_terms (kind='ambiguity_basis'، نوع أُضيف بتصحيح C9/§6.13)",
+    "terms": [
+      {
+        "code": "AB.VAGUE_WORDING",
+        "label_ar": "صياغة غامضة",
+        "label_en": "Vague wording"
+      },
+      {
+        "code": "AB.INTERNAL_CONTRADICTION",
+        "label_ar": "تناقض داخلي موثَّق",
+        "label_en": "Documented internal contradiction"
+      },
+      {
+        "code": "AB.VAGUE_COVER",
+        "label_ar": "تغطية مبهمة للجهة/الإجراء",
+        "label_en": "Vague cover of the entity/action"
+      }
+    ]
+  }
+}

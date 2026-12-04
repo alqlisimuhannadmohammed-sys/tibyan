@@ -1,0 +1,55 @@
+{
+  "claim_id": "c-048",
+  "document_id": "d-02",
+  "section_path": ["المشاركة مع الشركاء"],
+  "quote": {
+    "text_original": "قد نشارك بياناتك مع شركائنا وأطراف أخرى لأغراض تسويقية وأغراض تجارية أخرى",
+    "span_original": {
+      "start": 0,
+      "end": 73
+    },
+    "verified": true,
+    "verification": {
+      "method": "normalized_exact",
+      "quote_match_ratio": 0.98
+    }
+  },
+  "language": "ar",
+  "claim_type": "DATA_SHARING",
+  "polarity": "affirmative",
+  "modality": "POSSIBILITY",
+  "actions": ["SHARE"],
+  "data_categories": ["ID.COOKIE", "ACT.BROWSING", "DEV.TECH"],
+  "data_scope": "implied_all_user_data",
+  "recipient": {
+    "types": ["PARTNER_UNSPECIFIED", "THIRD_PARTY_GENERIC"],
+    "scope": "unspecified",
+    "named": []
+  },
+  "purposes": ["MARKETING_COMMS", "OTHER_UNSPECIFIED"],
+  "purpose_bound": true,
+  "condition": {
+    "type": "NONE",
+    "text": null,
+    "span": null
+  },
+  "exceptions": [],
+  "applies_to": "all_users",
+  "vagueness_flags": ["V.HEDGE", "V.UNDEF_PARTNER", "V.OPEN_PURPOSE"],
+  "verifiability": {
+    "class": "D",
+    "reason": "قاعدة V0 (C11): modality=POSSIBILITY ترفع الفئة إلى D إلزامياً بصرف النظر عن أي رصد سلوكي"
+  },
+  "testable_predicates": [
+    {
+      "id": "P.NONE_TESTABLE",
+      "params": {}
+    }
+  ],
+  "extraction": {
+    "model": "fake-provider-v0",
+    "prompt_version": "pol-ext-1.0",
+    "taxonomy_version": "1.2",
+    "llm_confidence": 0.71
+  }
+}

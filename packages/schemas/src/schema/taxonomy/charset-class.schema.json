@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/charset-class.schema.json",
+  "title": "CharsetClass",
+  "description": "تصنيف أبجدية القيمة المرصودة (لتقدير الإنتروبيا والتصنيف). (المصدر: Analysis/Detailed Analysis 3.txt §4.4(د). الإنفاذ في قاعدة البيانات: بلا CHECK صريح في المخطط المنشور حتى الآن (عمود evid.value_observations.charset_class text NOT NULL) رغم القائمة المغلقة في النص — راجع doc/DECISIONS.md. taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": ["digits", "hex", "base64url", "alnum", "mixed", "other"],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "بلا CHECK صريح في المخطط المنشور حتى الآن (عمود evid.value_observations.charset_class text NOT NULL) رغم القائمة المغلقة في النص — راجع doc/DECISIONS.md",
+    "terms": [
+      {
+        "code": "digits",
+        "label_ar": "أرقام فقط",
+        "label_en": "Digits only"
+      },
+      {
+        "code": "hex",
+        "label_ar": "سداسي عشري",
+        "label_en": "Hexadecimal"
+      },
+      {
+        "code": "base64url",
+        "label_ar": "Base64 آمن للروابط",
+        "label_en": "URL-safe Base64"
+      },
+      {
+        "code": "alnum",
+        "label_ar": "أحرف وأرقام",
+        "label_en": "Alphanumeric"
+      },
+      {
+        "code": "mixed",
+        "label_ar": "مختلط",
+        "label_en": "Mixed"
+      },
+      {
+        "code": "other",
+        "label_ar": "غير ذلك",
+        "label_en": "Other"
+      }
+    ]
+  }
+}

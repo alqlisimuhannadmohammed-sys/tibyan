@@ -1,0 +1,21 @@
+{
+  "threshold": 1,
+  "reporters": ["consoleFull"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/references/**",
+    "**/packages/schemas/src/generated/**",
+    "**/*.lock",
+    "**/uv.lock",
+    "**/package-lock.json"
+  ],
+  "path": ["apps", "packages", "lab", "benchmark", "tools"],
+  "format": ["python", "typescript", "tsx"],
+  "minLines": 10,
+  "minTokens": 50,
+  "absolute": true,
+  "gitignore": true
+}

@@ -1,0 +1,57 @@
+{
+  "claim_id": "c-033",
+  "document_id": "d-02",
+  "section_path": ["ملفات تعريف الارتباط"],
+  "quote": {
+    "text_original": "نستخدم ملفات تعريف الارتباط (الكوكيز) لأغراض تحليلية لفهم كيفية استخدام زوار الموقع لخدماتنا",
+    "span_original": {
+      "start": 0,
+      "end": 92
+    },
+    "verified": true,
+    "verification": {
+      "method": "exact",
+      "quote_match_ratio": 1.0
+    }
+  },
+  "language": "ar",
+  "claim_type": "DATA_SHARING",
+  "polarity": "affirmative",
+  "modality": "PRACTICE",
+  "actions": ["COLLECT", "USE"],
+  "data_categories": ["ID.COOKIE", "ACT.BROWSING"],
+  "data_scope": "stated",
+  "recipient": {
+    "types": ["FIRST_PARTY"],
+    "scope": "unspecified",
+    "named": []
+  },
+  "purposes": ["ANALYTICS"],
+  "purpose_bound": true,
+  "condition": {
+    "type": "NONE",
+    "text": null,
+    "span": null
+  },
+  "exceptions": [],
+  "applies_to": "all_users",
+  "vagueness_flags": [],
+  "verifiability": {
+    "class": "A",
+    "reason": "استخدام الكوكيز التحليلية سلوك متصفح مباشر"
+  },
+  "testable_predicates": [
+    {
+      "id": "P.COOKIE_CATEGORY_DISCLOSED",
+      "params": {
+        "cat": "ANALYTICS"
+      }
+    }
+  ],
+  "extraction": {
+    "model": "fake-provider-v0",
+    "prompt_version": "pol-ext-1.0",
+    "taxonomy_version": "1.2",
+    "llm_confidence": 0.93
+  }
+}

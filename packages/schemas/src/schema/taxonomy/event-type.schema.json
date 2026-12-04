@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/event-type.schema.json",
+  "title": "EventType",
+  "description": "أنواع الأحداث المرصودة. (المصدر: Analysis/Detailed Analysis 2.txt §3.5.1 / Analysis/Detailed Analysis 3.txt §4.5.2. الإنفاذ في قاعدة البيانات: postgres_enum (ref.event_type). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "REQUEST",
+    "COOKIE_SET",
+    "STORAGE_WRITE",
+    "SCRIPT_LOAD",
+    "PIXEL",
+    "REDIRECT",
+    "WEBSOCKET",
+    "FP_API_CALL",
+    "BANNER_EVENT"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": null,
+    "backing": "postgres_enum (ref.event_type)",
+    "terms": [
+      {
+        "code": "REQUEST",
+        "label_ar": "طلب شبكي",
+        "label_en": "Network request"
+      },
+      {
+        "code": "COOKIE_SET",
+        "label_ar": "ضبط كوكي",
+        "label_en": "Cookie set"
+      },
+      {
+        "code": "STORAGE_WRITE",
+        "label_ar": "كتابة تخزين محلي",
+        "label_en": "Local storage write"
+      },
+      {
+        "code": "SCRIPT_LOAD",
+        "label_ar": "تحميل سكربت",
+        "label_en": "Script load"
+      },
+      {
+        "code": "PIXEL",
+        "label_ar": "بكسل/إشارة (Beacon)",
+        "label_en": "Pixel/beacon"
+      },
+      {
+        "code": "REDIRECT",
+        "label_ar": "إعادة توجيه",
+        "label_en": "Redirect"
+      },
+      {
+        "code": "WEBSOCKET",
+        "label_ar": "اتصال ويب سوكت",
+        "label_en": "WebSocket"
+      },
+      {
+        "code": "FP_API_CALL",
+        "label_ar": "استدعاء واجهة بصمة",
+        "label_en": "Fingerprinting API call"
+      },
+      {
+        "code": "BANNER_EVENT",
+        "label_ar": "ظهور بانر أو نقرة عليه",
+        "label_en": "Banner appearance or click"
+      }
+    ]
+  }
+}

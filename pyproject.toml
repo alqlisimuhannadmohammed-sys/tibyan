@@ -1,0 +1,128 @@
+[project]
+name = "tibyan-workspace"
+version = "0.1.0"
+description = "تبيان (Tibyan) — workspace root (not published; aggregates the uv workspace)."
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv.workspace]
+members = [
+    "apps/api",
+    "apps/scanner",
+    "apps/renderer",
+    "packages/schemas",
+    "packages/tibyan-common",
+    "lab",
+]
+
+[tool.uv.sources]
+tibyan-common = { workspace = true }
+tibyan-schemas = { workspace = true }
+tibyan-api = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+    "pytest>=8.3.0",
+    "import-linter>=2.1",
+    "jsonschema>=4.23.0",  # validates packages/schemas/testvectors/*.json against the raw JSON Schema, independently of Pydantic
+    "testcontainers[postgres]>=4.9.0",  # B3: real PostgreSQL for integration tests — CLAUDE.md forbids mocking the DB
+    "psycopg[binary]>=3.2.3",
+    "pypdf>=5.1.0",  # B32b: real PDF text/font-embedding verification in tests, never a hand-parsed stand-in
+    "pymupdf>=1.24.0",  # B32b: renders a real PDF's first page to PNG for the live-proof evidence screenshots
+]
+
+# ---------------------------------------------------------------------------
+# ruff: one config for the whole monorepo (per-package overrides are additive,
+# not a reason to duplicate this file — DRY per CLAUDE.md).
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [
+    "packages/schemas/src/generated",  # generated code: never hand-edited, never hand-linted for style
+    "references",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ARG"]
+ignore = []
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection pattern (`Depends(...)` as a parameter
+# default) is evaluated once by FastAPI's own DI container per request, not
+# a mutable-default-argument bug — B008 would otherwise fire on every single
+# route in tibyan.public_api. This is ruff's own documented exemption list
+# for exactly this framework pattern, not a blanket B008 suppression.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", "fastapi.Path"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "tibyan",
+    "tibyan_common",
+    "tibyan_schemas",
+    "tibyan_scanner",
+    "tibyan_renderer",
+    "tibyan_lab",
+]
+
+# ---------------------------------------------------------------------------
+# mypy: strict is mandatory for domain/ (pure logic, the project's most
+# safety-critical layer per doc/INVARIANTS.md). Other layers are typed but
+# not yet --strict; tightened incrementally as B-phases land real code.
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+mypy_path = [
+    "apps/api",
+    "apps/scanner",
+    "apps/renderer",
+    "packages/tibyan-common",
+    "packages/schemas",
+    "lab",
+]
+files = [
+    "apps/api/tibyan",
+    "apps/scanner/tibyan_scanner",
+    "apps/renderer/tibyan_renderer",
+    "packages/tibyan-common/tibyan_common",
+    "packages/schemas/codegen",
+    "lab/tibyan_lab",
+]
+exclude = ["packages/schemas/src/generated"]
+warn_unused_configs = true
+namespace_packages = true
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = "tibyan.domain.*"
+strict = true
+disallow_any_explicit = false
+
+[[tool.mypy.overrides]]
+# tibyan_schemas ships no py.typed marker (its wheel only publishes the
+# generated .py files — see packages/schemas/codegen/generate.py's own
+# _PY_FILES tuple, which py.typed is deliberately not part of, to avoid
+# adding a hand-maintained file into a directory CLAUDE.md says is never
+# hand-edited). B5: adapters/llm/ports/llm.py imports
+# tibyan_schemas.enums.MatchRelation (DRY/I17 — the closed taxonomy's one
+# source of truth) and would otherwise fail with import-untyped.
+module = "tibyan_schemas.*"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+# importlib import-mode: required in a monorepo where multiple packages'
+# tests/ dirs reuse basenames like test_stub.py with no __init__.py markers.
+addopts = "--import-mode=importlib"
+markers = [
+    "live_llm: B5 manual/optional live-network test against real Gemini/DeepSeek/Grok APIs using real .env keys. Skipped automatically unless TIBYAN_RUN_LIVE_LLM=1 is set (never runs in the default suite or CI, never burns quota unexpectedly). Select explicitly with `pytest -m live_llm`.",
+]
+testpaths = [
+    "apps/api/tests",
+    "apps/scanner/tests",
+    "apps/renderer/tests",
+    "packages/tibyan-common/tests",
+    "packages/schemas/tests",
+    "lab/tests",
+]

@@ -1,0 +1,36 @@
+{
+  "name": "@tibyan/web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "تبيان — تطبيق الويب (React + Vite، RTL). B10: شاشات البدء/التفويض، التنفيذ الحي (SSE)، التقرير التفاعلي، قائمة/ترقيم التدقيقات.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "vitest run src/__tests__/real-backend.e2e.test.tsx"
+  },
+  "dependencies": {
+    "@tibyan/schemas": "*",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.0",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.1",
+    "@types/jest-axe": "3.5.9",
+    "@vitejs/plugin-react": "4.3.4",
+    "@types/node": "22.10.5",
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "axe-core": "4.10.2",
+    "eventsource": "3.0.5",
+    "jest-axe": "9.0.0",
+    "jsdom": "25.0.1",
+    "vite": "6.0.7",
+    "vitest": "2.1.8"
+  }
+}

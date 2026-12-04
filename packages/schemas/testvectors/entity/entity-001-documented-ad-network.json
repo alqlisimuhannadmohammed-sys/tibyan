@@ -1,0 +1,41 @@
+{
+  "entity_id": "ent-77",
+  "domains": [
+    {
+      "etld1": "example-ads.com",
+      "host_patterns": ["stats.*", "tag.*"]
+    }
+  ],
+  "owner_company": "Example Ads Inc.",
+  "service_name": "Example Ads Pixel",
+  "service_type": "ad_serving",
+  "category": "advertising",
+  "purpose_attribution": {
+    "level": "PA2",
+    "basis": "وثائق المزوّد التقنية: وظيفة النطاق الأساسية عرض الإعلانات"
+  },
+  "role_hint": "unknown",
+  "owner_country": "US",
+  "geography": {
+    "owner_country": {
+      "value": "US",
+      "source": "سجل الشركة العام"
+    },
+    "ip_geo_policy": "see 3.16.3"
+  },
+  "aliases": {
+    "ar": ["إعلانات مثال"],
+    "en": ["Example Ads"]
+  },
+  "confidence": "documented",
+  "sources": [
+    {
+      "name": "Example registry snapshot",
+      "license": "CC-BY-4.0",
+      "url": "https://example-registry.test/example-ads",
+      "retrieved_at": "2026-10-01T00:00:00Z"
+    }
+  ],
+  "last_verified_at": "2026-10-01T00:00:00Z",
+  "synthetic": true
+}

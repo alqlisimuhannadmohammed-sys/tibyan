@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/taxonomy/actions.schema.json",
+  "title": "Action",
+  "description": "الإجراءات التي يصفها الادعاء (جمع/استخدام/مشاركة/...). (المصدر: Analysis/Detailed Analysis 2.txt §3.3.2. الإنفاذ في قاعدة البيانات: ref.taxonomy_terms (kind='action'). taxonomy_version=1.0. I17: قاموس مغلق، لا يُضاف كود هنا إلا بإصدار جديد موثَّق.)",
+  "type": "string",
+  "enum": [
+    "COLLECT",
+    "USE",
+    "SHARE",
+    "SELL",
+    "TRANSFER_XB",
+    "RETAIN",
+    "DELETE",
+    "COMBINE",
+    "PROFILE",
+    "PROTECT"
+  ],
+  "x_taxonomy": {
+    "version": "1.0",
+    "kind": "action",
+    "backing": "ref.taxonomy_terms (kind='action')",
+    "terms": [
+      {
+        "code": "COLLECT",
+        "label_ar": "جمع",
+        "label_en": "Collect"
+      },
+      {
+        "code": "USE",
+        "label_ar": "استخدام/معالجة",
+        "label_en": "Use/process"
+      },
+      {
+        "code": "SHARE",
+        "label_ar": "مشاركة/إفصاح لجهة أخرى",
+        "label_en": "Share/disclose to another party"
+      },
+      {
+        "code": "SELL",
+        "label_ar": "بيع",
+        "label_en": "Sell"
+      },
+      {
+        "code": "TRANSFER_XB",
+        "label_ar": "نقل عبر الحدود",
+        "label_en": "Cross-border transfer"
+      },
+      {
+        "code": "RETAIN",
+        "label_ar": "احتفاظ",
+        "label_en": "Retain"
+      },
+      {
+        "code": "DELETE",
+        "label_ar": "حذف/إتلاف",
+        "label_en": "Delete/destroy"
+      },
+      {
+        "code": "COMBINE",
+        "label_ar": "دمج/ربط مصادر",
+        "label_en": "Combine/link sources"
+      },
+      {
+        "code": "PROFILE",
+        "label_ar": "بناء ملفات تعريف/استنتاج",
+        "label_en": "Profiling/inference"
+      },
+      {
+        "code": "PROTECT",
+        "label_ar": "حماية/أمن",
+        "label_en": "Protection/security"
+      }
+    ]
+  }
+}

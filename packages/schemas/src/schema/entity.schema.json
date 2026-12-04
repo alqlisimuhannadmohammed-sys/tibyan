@@ -1,0 +1,122 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/entity.schema.json",
+  "title": "Entity",
+  "description": "مخطط الجهة (سجل الجهات المرجعي)، مطابق لعيّنة Analysis/Detailed Analysis 2.txt §3.6.3 وأعمدة ref.entities/ref.entity_domains/ref.entity_sources في Analysis/Detailed Analysis 3.txt §4.5.2. I4: دون confidence='documented' فما فوق لا تدخل الجهة أي حكم Direct/Potential. I15: الجغرافيا بأساس وثقة لا كحقيقة نقل.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entity_id", "domains", "category", "aliases", "confidence", "sources", "synthetic"],
+  "properties": {
+    "entity_id": { "type": "string" },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["etld1"],
+        "properties": {
+          "etld1": { "type": "string" },
+          "host_patterns": { "type": "array", "items": { "type": "string" }, "default": [] }
+        }
+      }
+    },
+    "owner_company": { "type": ["string", "null"] },
+    "service_name": { "type": ["string", "null"] },
+    "service_type": {
+      "type": ["string", "null"],
+      "enum": [
+        "ad_serving",
+        "analytics",
+        "tag_manager",
+        "cdn",
+        "payment",
+        "social_widget",
+        "fraud",
+        "consent_platform",
+        "other",
+        null
+      ],
+      "description": "قائمة عرضها §3.6.3 توضيحية في النص؛ عمود ref.entities.service_type في المخطط الحالي نص حر بلا CHECK — راجع doc/DECISIONS.md."
+    },
+    "category": { "$ref": "taxonomy/entity-category.schema.json" },
+    "purpose_attribution": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["level"],
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": ["PA0", "PA1", "PA2"],
+              "description": "§3.6.2: ادعاء مقيَّد بالغرض لا يبلغ Direct إلا بـPA2 (I16)."
+            },
+            "basis": { "type": ["string", "null"] }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
+    "role_hint": {
+      "type": "string",
+      "default": "unknown",
+      "description": "الدور (مراقب/معالج) لا يُحدَّد من المتصفح؛ القيمة الافتراضية 'unknown' دائماً (ref.entities.role_hint)."
+    },
+    "owner_country": {
+      "type": ["string", "null"],
+      "minLength": 2,
+      "maxLength": 2,
+      "description": "ref.entities.owner_country (char(2))."
+    },
+    "geography": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "owner_country": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": { "type": ["string", "null"] },
+                "source": { "type": ["string", "null"] }
+              }
+            },
+            "ip_geo_policy": { "type": ["string", "null"] }
+          }
+        },
+        { "type": "null" }
+      ],
+      "description": "I15: يُعرض بأساس ودرجة ثقة دائماً، لا كحقيقة نقل قطعية."
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ar", "en"],
+      "properties": {
+        "ar": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "en": { "type": "array", "items": { "type": "string" }, "default": [] }
+      },
+      "description": "الأسماء المستعارة العربية مطلوبة لمطابقة السياسات العربية (ميزة لا تقدمها السجلات العالمية)."
+    },
+    "confidence": { "$ref": "taxonomy/entity-confidence.schema.json" },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "license", "url", "retrieved_at"],
+        "properties": {
+          "name": { "type": "string" },
+          "license": { "type": "string" },
+          "url": { "type": "string" },
+          "retrieved_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "description": "verified يتطلب مصدرين مستقلين على الأقل (trigger مؤجّل، §4.5.2)."
+    },
+    "last_verified_at": { "type": ["string", "null"], "format": "date-time" },
+    "synthetic": { "type": "boolean", "default": false }
+  }
+}

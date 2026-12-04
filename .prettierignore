@@ -1,0 +1,20 @@
+packages/schemas/src/generated/
+references/
+node_modules/
+dist/
+build/
+.venv/
+.import_linter_cache/
+.claude/
+
+# Visual design reference only (doc/phases/WEB-UI-REDESIGN-PLAN.md) — a
+# verbatim external mockup, never imported/built/shipped by any workspace.
+tibyan.tsx
+
+# Prose memory docs are hand-authored Arabic/English Markdown; prettier's
+# markdown reformatting is not wanted here. Code-adjacent config stays
+# checked (package.json, *.ts, *.json under apps/packages).
+doc/
+*.md
+!apps/**/*.md
+!packages/**/*.md

@@ -1,0 +1,61 @@
+{
+  "claim_id": "c-017",
+  "document_id": "d-02",
+  "section_path": ["مشاركة البيانات", "الإعلانات"],
+  "quote": {
+    "text_original": "لا نشارك بيانات المستخدمين مع أطراف خارجية لأغراض إعلانية دون موافقتهم",
+    "span_original": {
+      "start": 0,
+      "end": 70
+    },
+    "verified": true,
+    "verification": {
+      "method": "normalized_exact",
+      "quote_match_ratio": 1.0
+    }
+  },
+  "language": "ar",
+  "claim_type": "DATA_SHARING",
+  "polarity": "negative",
+  "modality": "COMMITMENT",
+  "actions": ["SHARE"],
+  "data_categories": ["ID.COOKIE", "ACT.BROWSING"],
+  "data_scope": "implied_all_user_data",
+  "recipient": {
+    "types": ["THIRD_PARTY_GENERIC"],
+    "scope": "category",
+    "named": []
+  },
+  "purposes": ["ADVERTISING"],
+  "purpose_bound": true,
+  "condition": {
+    "type": "CONSENT_REQUIRED",
+    "text": "دون موافقتهم",
+    "span": {
+      "start": 58,
+      "end": 70
+    }
+  },
+  "exceptions": [],
+  "applies_to": "all_users",
+  "vagueness_flags": [],
+  "verifiability": {
+    "class": "B",
+    "reason": "الإرسال من المتصفح مرصود، والمعالجة اللاحقة غير مرصودة"
+  },
+  "testable_predicates": [
+    {
+      "id": "P.NO_ID_TO_RECIPIENT",
+      "params": {
+        "recipient_types": ["ADVERTISING_PARTNER"],
+        "states": ["before", "after_reject"]
+      }
+    }
+  ],
+  "extraction": {
+    "model": "fake-provider-v0",
+    "prompt_version": "pol-ext-1.0",
+    "taxonomy_version": "1.2",
+    "llm_confidence": 0.86
+  }
+}

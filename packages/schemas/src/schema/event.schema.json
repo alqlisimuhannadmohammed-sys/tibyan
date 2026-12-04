@@ -1,0 +1,163 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tibyan.internal/schema/event.schema.json",
+  "title": "Event",
+  "description": "مخطط الحدث المنطقي المُثرى (بعد تحليل E4/E5)، مطابق لعيّنة Analysis/Detailed Analysis 2.txt §3.5.2 مع تنقيح فيزيائي من Analysis/Detailed Analysis 3.txt §4.5.1: evidence_level وentity_ref وparty.relation فيزيائياً في core.event_analysis (استنتاج) لا evid.events (مرصود)؛ هذا المخطط يمثّل الشكل المنطقي الموحَّد (كما يُستهلك من API/التقرير/الرسم البياني). الحدث الخام كما يرفعه الماسح (قبل إثراء E4) بلا identifier_findings/data_fields_observed/entity_ref موجود في capture-bundle.schema.json#/properties/events. I7: لا قيمة خام لأي معرّف (value_fingerprint/length/entropy_bits فقط، additionalProperties=false يمنع إضافة حقل 'value').",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "session_id",
+    "seq",
+    "t_ms",
+    "consent_state",
+    "in_zero_window",
+    "trigger",
+    "type",
+    "target",
+    "party",
+    "initiator_chain",
+    "identifier_findings",
+    "data_fields_observed",
+    "payload_status",
+    "artifacts"
+  ],
+  "properties": {
+    "event_id": { "type": "string" },
+    "session_id": { "type": "string" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "t_ms": { "type": "integer", "minimum": 0 },
+    "consent_state": { "$ref": "taxonomy/consent-state.schema.json" },
+    "in_zero_window": {
+      "type": "boolean",
+      "description": "I14: دليل برمجي أن الحدث داخل نافذة الصمت أم لا."
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "interaction_level"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["navigation", "script", "timer", "user_input", "banner_click", "reload"]
+        },
+        "interaction_level": {
+          "type": "string",
+          "enum": ["none", "passive", "active"],
+          "description": "أساس سجل الخروج الصامت (§3.16). I14: 'active' ممنوع داخل in_zero_window=true."
+        }
+      }
+    },
+    "type": { "$ref": "taxonomy/event-type.schema.json" },
+    "method": { "type": ["string", "null"] },
+    "resource_type": { "type": ["string", "null"] },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "etld1"],
+      "properties": {
+        "host": { "type": "string" },
+        "etld1": { "type": "string" },
+        "path_redacted": {
+          "type": ["string", "null"],
+          "description": "الأجزاء الثابتة فقط؛ الجزء الشبيه بمعرّف يصير {id} (§5.4د)."
+        }
+      }
+    },
+    "party": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relation"],
+      "properties": {
+        "relation": { "$ref": "taxonomy/party-relation.schema.json" }
+      }
+    },
+    "initiator_chain": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "سلسلة المُطلِق من initiator حتى أول سكربت طرف أول (BEH-04). المُطلِق ≠ المستقبِل."
+    },
+    "identifier_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "location",
+          "name",
+          "value_fingerprint",
+          "length",
+          "entropy_bits",
+          "identifier_class",
+          "detection"
+        ],
+        "properties": {
+          "location": {
+            "type": "string",
+            "enum": ["url_param", "cookie", "header", "body", "storage"]
+          },
+          "name": { "type": "string" },
+          "value_fingerprint": {
+            "type": "string",
+            "description": "I7: بصمة فقط (HMAC-SHA256 مقصوصة)، لا قيمة خام أبداً. مثال العرض: 'sha256:ab12…'."
+          },
+          "length": { "type": "integer", "minimum": 0 },
+          "entropy_bits": {
+            "type": "number",
+            "minimum": 0,
+            "description": "وحدة العرض bits (كسرية). التخزين في core.identifier_findings/evid.value_observations بوحدة entropy_millibits (عدد صحيح = entropy_bits*1000)؛ خدمة الإدخال تحوّل الوحدة (راجع doc/DECISIONS.md)."
+          },
+          "identifier_class": { "$ref": "taxonomy/identifier-class.schema.json" },
+          "detection": {
+            "type": "array",
+            "items": { "$ref": "taxonomy/identifier-detection.schema.json" },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "data_fields_observed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["param", "category", "meaning"],
+        "properties": {
+          "param": { "type": "string" },
+          "category": { "$ref": "taxonomy/data-categories.schema.json" },
+          "meaning": { "type": "string" }
+        }
+      },
+      "description": "من ref.param_dictionary فقط؛ ما لم يُصنَّف يبقى خارج هذه القائمة."
+    },
+    "payload_status": {
+      "type": "string",
+      "enum": ["readable", "unreadable", "not_captured", "blocked"]
+    },
+    "evidence_level": {
+      "type": ["string", "null"],
+      "enum": ["E0", "E1", "E2", "E3", null],
+      "description": "مشتق في core.event_analysis، لا في evid.events. غياب القيمة (null) يقابل client_blocked (أدلة الإضافة فقط، I11)."
+    },
+    "entity_ref": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["entity_id", "confidence"],
+          "properties": {
+            "entity_id": { "type": "string" },
+            "confidence": { "$ref": "taxonomy/entity-confidence.schema.json" }
+          }
+        },
+        { "type": "null" }
+      ],
+      "description": "مشتق في core.audit_entities؛ جهة دون documented لا تدخل Direct/Potential (I4)."
+    },
+    "artifacts": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "مراجع لملفات evid.artifacts، مثل 'har:s-03#143'."
+    }
+  }
+}

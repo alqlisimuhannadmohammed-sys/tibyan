@@ -1,0 +1,12 @@
+{
+  "name": "@tibyan/schemas",
+  "private": true,
+  "version": "0.1.0",
+  "description": "مصدر الحقيقة الوحيد للمفردات المغلقة (I17) — أنواع TypeScript مولَّدة آلياً من src/schema/*.schema.json. لا تعديل يدوي.",
+  "type": "module",
+  "main": "./src/generated/ts/index.ts",
+  "types": "./src/generated/ts/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

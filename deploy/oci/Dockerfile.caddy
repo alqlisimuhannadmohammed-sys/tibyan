@@ -1,0 +1,13 @@
+# DEPLOY-OCI — Caddy with the caddy-ratelimit plugin (github.com/mholt/
+# caddy-ratelimit), needed for the Caddyfile's own `rate_limit` directive
+# on `POST /api/v1/audits` (the Phase 3 spec requirement — the app's own
+# TIBYAN_RATE_LIMIT_* mechanism already does real rate limiting too, this
+# is defense-in-depth at the edge, before a request even reaches `api`).
+# Both xcaddy and the plugin are pure Go — this cross-builds correctly for
+# linux/arm64 with no native-dependency concerns (verified: caddy:2-builder
+# is a real multi-arch image, arm64 included).
+FROM caddy:2-builder-alpine AS build
+RUN xcaddy build --with github.com/mholt/caddy-ratelimit
+
+FROM caddy:2-alpine
+COPY --from=build /usr/bin/caddy /usr/bin/caddy
